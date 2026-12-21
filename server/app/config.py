@@ -105,7 +105,9 @@ def _problems(s: Settings) -> list[str]:
 
 def parse_settings(source: Mapping[str, str | None]) -> Settings:
     """Builds settings, or explains everything that is wrong at once. Blank means unset."""
-    values = {key.lower(): value for key, value in source.items() if value not in (None, "")}
+    # Values pasted into a dashboard often end with a space or a line break.
+    stripped = {key.lower(): value.strip() for key, value in source.items() if value is not None}
+    values = {key: value for key, value in stripped.items() if value}
     try:
         settings = Settings.model_validate({k: v for k, v in values.items() if k in Settings.model_fields})
         found = _problems(settings)

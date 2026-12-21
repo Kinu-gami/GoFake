@@ -4,7 +4,7 @@ import httpx
 from starlette.requests import Request
 
 from app import jobs, main
-from app.config import settings, vercel_defaults
+from app.config import parse_settings, settings, vercel_defaults
 from app.http import client_ip
 from app.jobs import Job, run_due_jobs
 
@@ -68,3 +68,10 @@ async def test_the_first_request_starts_everything(app, monkeypatch):
         for _ in range(3):
             assert (await client.get("/api/health")).status_code == 200
     assert (started, len(turns)) == ([1], 3)
+
+
+def test_pasted_settings_lose_stray_spaces_and_line_breaks():
+    found = parse_settings(
+        {"SESSION_SECRET": " " + "x" * 40 + "\n", "MODERATION_PROVIDER": "rules\r\n", "LOG_LEVEL": "  "}
+    )
+    assert (found.session_secret, found.moderation_provider, found.log_level) == ("x" * 40, "rules", "info")
