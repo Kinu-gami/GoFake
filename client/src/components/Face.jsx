@@ -82,5 +82,15 @@ export const Face = memo(function Face({ avatar, className = 'size-10', cutout =
 });
 
 const any = (choices) => Math.floor(Math.random() * choices);
+/** The same face every time for the same text, such as a message's id: for someone who posted without a fake. */
+export function faceFor(seed) {
+  let hash = 2166136261;
+  for (const char of String(seed)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  return Object.fromEntries(Object.entries(AVATAR).map(([name, choices]) => {
+    const pick = hash % choices;
+    hash = Math.floor(hash / choices) || Math.imul(hash ^ 0x9e3779b9, 16777619) >>> 0;
+    return [name, pick];
+  }));
+}
 export const randomFace = () => Object.fromEntries(Object.entries(AVATAR).map(([name, choices]) => [name, any(choices)]));
 export const headColour = (avatar) => COLOURS[avatar.color]?.[0];

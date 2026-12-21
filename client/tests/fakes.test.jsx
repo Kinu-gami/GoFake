@@ -1,3 +1,4 @@
+import { faceFor } from '../src/components/Face.jsx';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { expect, it } from 'vitest';
@@ -172,3 +173,11 @@ it('warns before signing out of a fake without a password', async () => {
   expect(screen.getByRole('dialog')).toHaveTextContent('Add a password first.');
   expect(signOut).not.toHaveBeenCalled();
 });
+
+it('draws the same face for the same anonymous message, and different ones for others', () => {
+  expect(faceFor('m1')).toEqual(faceFor('m1'));
+  const faces = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map((id) => JSON.stringify(faceFor(id))));
+  expect(faces.size).toBeGreaterThan(3);
+  for (const value of Object.values(faceFor('anything'))) expect(Number.isInteger(value)).toBe(true);
+});
+
