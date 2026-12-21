@@ -73,5 +73,6 @@ Pushing to the main branch deploys. **Deployments > Promote** on an older one un
 
 ## Another host
 
-`render.yaml` still describes the API as a long-running Render service, for when you outgrow the free plan.
-There the API keeps its own background jobs, and the site needs `VITE_API_URL` and one shared domain.
+To move the API to a long-running host later (Render, Railway, a server of your own), run it with
+`cd server && python -m app` and leave `SERVERLESS` unset: it then runs its own background jobs. The site then
+needs `VITE_API_URL`, and both should share one domain so that cookies keep working.
