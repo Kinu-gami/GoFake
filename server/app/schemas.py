@@ -173,6 +173,7 @@ class Visit(Body):
     referrer: str | None = Field(None, max_length=200)
     ref: str | None = Field(None, max_length=60)
     invite: bool = False
+    app: str | None = Field(None, max_length=100)  # on Android, the app that opened the link
 
 
 class CreateReport(Body):

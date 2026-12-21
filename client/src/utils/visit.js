@@ -6,10 +6,16 @@ const KEY = 'gofake:counted';
 function referringSite() {
   try {
     const site = new URL(document.referrer);
-    return site.host === window.location.host ? null : site.hostname;
+    return site.protocol !== 'http:' && site.protocol !== 'https:' ? null : site.host === window.location.host ? null : site.hostname;
   } catch {
     return null;
   }
+}
+
+/** On Android, a link opened from an app says which one: android-app://com.twitter.android */
+function referringApp() {
+  const found = /^android-app:\/\/([\w.]+)/.exec(document.referrer);
+  return found ? found[1] : null;
 }
 
 /** Tells the server once a day that this browser opened GoFake, and what sent it. Only daily totals are kept. */
@@ -26,6 +32,7 @@ export function countVisit() {
     referrer: referringSite(),
     ref: params.get('ref') || params.get('utm_source'),
     invite: window.location.pathname.startsWith('/i/'),
+    app: referringApp(),
   };
   api.countVisit(from).catch(() => {});
 }

@@ -191,8 +191,9 @@ async def post_report(request: Request, message_id: Id, body: CreateReport):
 
 
 @router.post("/visit", dependencies=[visit])
-async def visited(body: Visit | None = None):
+async def visited(request: Request, body: Visit | None = None):
     """Counts one visitor for today, under where they came from. Nothing about the visitor is stored."""
     body = body or Visit()
-    await count_visit(body.referrer, body.ref, body.invite)
+    agent = request.headers.get("user-agent", "")[:500]
+    await count_visit(body.referrer, body.ref, body.invite, body.app, agent)
     return Response(status_code=204)

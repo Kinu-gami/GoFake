@@ -104,7 +104,7 @@ Signed in by the `gofake` cookie. What needs a fake answers 401 `NEED_A_FAKE` wi
 | `POST /people/:username/report` | `{ reason, chatId? }`. With a chat, its last 20 messages go along. | 10 per 10 min |
 | `GET /chats`, `GET /chats/:id?before=` | Your chats; one chat with its messages | 180/min |
 | `POST /chats` | `{ to, text, submissionId }`. Starts a chat with one message, which waits until they accept. | 40/min |
-| `POST /visit` | `{ referrer, ref, invite }`, all optional: the referring site's host name, a `?ref=`/`utm_source` tag, and whether it landed on an invite. 204. Sent once a day per browser; only daily totals per source are stored. | 6 a day per address |
+| `POST /visit` | `{ referrer, ref, invite, app }`, all optional: the referring site's host name, a `?ref=`/`utm_source` tag, whether it landed on an invite, and on Android the app that opened the link. The user agent is read for an app's name (Instagram, Facebook, LinkedIn…) and not stored. 204. Sent once a day per browser; only daily totals per source are stored. | 6 a day per address |
 | `POST /chats/surprise`, `DELETE /chats/surprise` | `{ chatId }`, null while you are in line. The line lasts a day, and the next person to ask is matched with you. Ask every 3 seconds while you watch; `DELETE` leaves the line. | 40 a day |
 | `GET /chats/surprise` | `{ around, waiting, inLine }`: others here in the last 10 minutes, others in line you could meet, and until when you are in line | 180/min |
 | `POST /me/invite` | `{ token, expiresAt }`. The link is `/i/:token`, for anyone who has it, for 7 days. | 20 a day |

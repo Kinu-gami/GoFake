@@ -65,7 +65,7 @@ function Outcomes({ messages }) {
   );
 }
 
-const KINDS = { search: 'Search engines (organic)', social: 'Social media', invite: 'Invite links', direct: 'Direct or an app', other: 'Other websites' };
+const KINDS = { search: 'Search engines (organic)', social: 'Social media', invite: 'Invite links', direct: 'Direct or an app', other: 'Other websites', unknown: 'Not recorded (before sources were tracked)' };
 
 /** Where the last 30 days' visitors came from: by kind, and the top sources. */
 function Sources({ sources }) {

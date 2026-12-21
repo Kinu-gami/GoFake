@@ -14,7 +14,9 @@ async def test_counts_visitors_per_day_and_shows_them_to_admins(visitor):
         assert (await visitor().post("/api/visit")).status_code == 204
     yesterday = f"{now() - timedelta(days=1):%Y-%m-%d}"
     long_ago = f"{now() - timedelta(days=90):%Y-%m-%d}"
-    await db.visits.insert_many([{"_id": yesterday, "visitors": 5}, {"_id": long_ago, "visitors": 100}])
+    await db.visits.insert_many(
+        [{"_id": yesterday, "visitors": 5}, {"_id": long_ago, "visitors": 100}]
+    )  # no sources yet
     stored = await db.visits.find_one({"_id": f"{now():%Y-%m-%d}"})
     assert stored == {"_id": f"{now():%Y-%m-%d}", "visitors": 3, "sources": {"direct:Direct or an app": 3}}
 
@@ -27,6 +29,10 @@ async def test_counts_visitors_per_day_and_shows_them_to_admins(visitor):
         "total": 108,
     }
     assert [row["visitors"] for row in data["daily"][-2:]] == [5, 3]
+    assert data["visitors"]["sources"] == [
+        {"kind": "unknown", "name": "Not recorded", "count": 5},
+        {"kind": "direct", "name": "Direct or an app", "count": 3},
+    ]
 
 
 def test_knows_where_visitors_come_from():
@@ -62,3 +68,28 @@ async def test_admins_see_sources_ranked(visitor):
         "Invite links": "invite",
         "Direct or an app": "direct",
     }
+
+
+def test_knows_the_app_that_opened_the_link():
+    assert classify(None, None, False, app="com.twitter.android") == ("social", "X")
+    assert classify(None, None, False, app="com.whatsapp") == ("social", "WhatsApp")
+    instagram = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Instagram 350.0.0.30.110"
+    assert classify(None, None, False, agent=instagram) == ("social", "Instagram")
+    facebook = "Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0.0.0;]"
+    assert classify(None, None, False, agent=facebook) == ("social", "Facebook")
+    assert classify(None, None, False, agent="Mozilla/5.0 (iPhone) LinkedInApp/9.30") == ("social", "LinkedIn")
+    assert classify(None, None, False, agent="Mozilla/5.0 (Windows NT 10.0) Chrome/131.0") == (
+        "direct",
+        "Direct or an app",
+    )
+    assert classify("t.co", None, False, agent=instagram) == ("social", "X")  # the linking site wins
+    assert classify(None, None, True, app="com.whatsapp") == ("social", "WhatsApp")
+
+
+async def test_the_app_is_read_from_the_request_and_not_kept(visitor):
+    agent = {"user-agent": "Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 350.0"}
+    assert (await visitor().post("/api/visit", json={}, headers=agent)).status_code == 204
+    assert (await visitor().post("/api/visit", json={"app": "com.twitter.android"})).status_code == 204
+    today = await db.visits.find_one({})
+    assert today["sources"] == {"social:Instagram": 1, "social:X": 1}
+    assert "Mozilla" not in str(today)

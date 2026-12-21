@@ -38,7 +38,41 @@ _SOURCES = [
     (("news.ycombinator.com",), "Hacker News", "social", ("hackernews", "hn")),
     (("producthunt.com",), "Product Hunt", "social", ("producthunt", "ph")),
 ]
-KINDS = ("search", "social", "invite", "direct", "other")
+# Apps that open links inside themselves. Android names the app that sent the visitor
+# (android-app://com.twitter.android); many apps also add their name to the browser's user agent.
+_APPS = [
+    (("com.twitter.android",), ("Twitter", "TwitterAndroid"), "X"),
+    (("com.instagram.android",), ("Instagram",), "Instagram"),
+    (("com.instagram.barcelona",), ("Barcelona",), "Threads"),
+    (("com.facebook.katana", "com.facebook.lite"), ("FBAN/FB", "FBAV", "FB_IAB", "FBIOS"), "Facebook"),
+    (("com.facebook.orca",), ("FBAN/Messenger", "MessengerForiOS", "Messenger"), "Messenger"),
+    (("com.whatsapp", "com.whatsapp.w4b"), ("WhatsApp",), "WhatsApp"),
+    (("org.telegram.messenger", "org.thunderdog.challegram"), ("Telegram",), "Telegram"),
+    (("com.linkedin.android",), ("LinkedInApp",), "LinkedIn"),
+    (("com.snapchat.android",), ("Snapchat",), "Snapchat"),
+    (("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"), ("musical_ly", "BytedanceWebview", "TikTok"), "TikTok"),
+    (("com.reddit.frontpage",), ("Reddit",), "Reddit"),
+    (("com.discord",), ("Discord",), "Discord"),
+    (("com.pinterest",), ("Pinterest",), "Pinterest"),
+    (("com.google.android.youtube",), ("YouTube",), "YouTube"),
+    (("com.google.android.gm",), (), "Gmail"),
+    (("com.google.android.googlequicksearchbox",), ("GSA/",), "Google"),
+]
+
+
+def _from_app(app: str | None, agent: str | None) -> str | None:
+    """The name of the app a visitor came from, by its Android name or its mark in the user agent."""
+    package = (app or "").strip().lower()
+    for packages, _, name in _APPS:
+        if package in packages:
+            return name
+    for _, marks, name in _APPS:
+        if agent and any(mark in agent for mark in marks):
+            return name
+    return None
+
+
+KINDS = ("search", "social", "invite", "direct", "other", "unknown")
 _MAX_NAMES = 200  # different sources in one day; more are counted as "Other"
 
 
@@ -47,8 +81,10 @@ def _host(value: str | None) -> str | None:
     return host if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", host) and len(host) <= 60 else None
 
 
-def classify(referrer: str | None, ref: str | None, invite: bool) -> tuple[str, str]:
-    """(kind, name) of where a visitor came from."""
+def classify(
+    referrer: str | None, ref: str | None, invite: bool, app: str | None = None, agent: str | None = None
+) -> tuple[str, str]:
+    """(kind, name) of where a visitor came from: a `?ref=` tag, then the linking site, then the app."""
     if tag := re.sub(r"[^a-z0-9]", "", (ref or "").lower())[:30]:
         for _, name, kind, words in _SOURCES:
             if tag in words or tag == name.lower().replace(" ", ""):
@@ -59,6 +95,9 @@ def classify(referrer: str | None, ref: str | None, invite: bool) -> tuple[str, 
             if any(host == e or host.endswith("." + e) or (e.endswith(".") and (e in host)) for e in ends):
                 return kind, name
         return "other", host
+    if name := _from_app(app, agent):
+        kind = "search" if name == "Google" else "social"
+        return kind, name
     if invite:
         return "invite", "Invite links"
     return "direct", "Direct or an app"
@@ -72,8 +111,15 @@ def _day(offset: int = 0) -> str:
     return f"{now() - timedelta(days=offset):%Y-%m-%d}"
 
 
-async def count_visit(referrer: str | None = None, ref: str | None = None, invite: bool = False) -> None:
-    kind, name = classify(referrer, ref, invite)
+async def count_visit(
+    referrer: str | None = None,
+    ref: str | None = None,
+    invite: bool = False,
+    app: str | None = None,
+    agent: str | None = None,
+) -> None:
+    """`agent` is only read for an app's name here, and never stored."""
+    kind, name = classify(referrer, ref, invite, app, agent)
     today = await db.visits.find_one({"_id": _day()}, ["sources"]) or {}
     known = today.get("sources") or {}
     if _key(kind, name) not in known and len(known) >= _MAX_NAMES:
@@ -97,6 +143,9 @@ async def visitor_totals(days: int) -> tuple[dict, dict[str, int], list[dict]]:
         for key, count in (row.get("sources") or {}).items():
             kind, _, name = key.replace("%2E", ".").partition(":")
             sources[kind, name] = sources.get((kind, name), 0) + count
+    # Visits counted before sources were recorded, so that the sources always add up to the visitors.
+    if unknown := sum(row["visitors"] for row in rows) - sum(sources.values()):
+        sources["unknown", "Not recorded"] = unknown
     ranked = sorted(sources.items(), key=lambda item: (-item[1], item[0][1]))
     totals = {"today": last(1), "week": last(7), "month": last(30), "total": everything[0]["n"] if everything else 0}
     return totals, recent, [{"kind": kind, "name": name, "count": count} for (kind, name), count in ranked]
