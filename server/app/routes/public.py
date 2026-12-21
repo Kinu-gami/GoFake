@@ -14,7 +14,7 @@ from ..errors import AppError, not_found
 from ..gifs import ATTRIBUTION, search_gifs
 from ..http import client_ip, ensure_session, limited, ok, read_session
 from ..questions import question_for
-from ..schemas import CreateMessage, CreateReport, CursorQuery, FeedQuery, GifQuery, Guess, Id, React
+from ..schemas import CreateMessage, CreateReport, CursorQuery, FeedQuery, GifQuery, Guess, Id, React, Visit
 from ..services.ads import get_public_ads
 from ..services.captcha import verify_captcha
 from ..services.feed import get_authors, get_comments, get_feed, get_photo, get_public_message, reveal, to_public
@@ -191,7 +191,8 @@ async def post_report(request: Request, message_id: Id, body: CreateReport):
 
 
 @router.post("/visit", dependencies=[visit])
-async def visited():
-    """Counts one visitor for today. Nothing about the visitor is stored."""
-    await count_visit()
+async def visited(body: Visit | None = None):
+    """Counts one visitor for today, under where they came from. Nothing about the visitor is stored."""
+    body = body or Visit()
+    await count_visit(body.referrer, body.ref, body.invite)
     return Response(status_code=204)

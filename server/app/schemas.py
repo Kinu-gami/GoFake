@@ -167,6 +167,14 @@ class React(Body):
     type: Literal[REACTION_TYPES]
 
 
+class Visit(Body):
+    """Where a visitor came from: only a site's name, a `?ref=` tag, or an invite."""
+
+    referrer: str | None = Field(None, max_length=200)
+    ref: str | None = Field(None, max_length=60)
+    invite: bool = False
+
+
 class CreateReport(Body):
     reason: Literal[REPORT_REASONS]
 

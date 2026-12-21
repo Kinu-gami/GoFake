@@ -63,7 +63,7 @@ async def get_dashboard() -> dict:
         db.profile_reports.count_documents({"status": ReportStatus.OPEN}),
         visitor_totals(days),
     )
-    visitors, per_day_visitors = visits
+    visitors, per_day_visitors, sources = visits
     messages = _fill_days(since, days, daily, ("messages", "published"))
     reacted = _fill_days(since, days, daily_reactions, ("reactions",))
     return {
@@ -77,7 +77,7 @@ async def get_dashboard() -> dict:
         "reactions": reactions,
         "reports": {"total": sum(reports.values()), "open": reports.get(ReportStatus.OPEN, 0)},
         "fakeReports": fake_reports,
-        "visitors": visitors,
+        "visitors": {**visitors, "sources": sources},
         "daily": [
             {**m, **r, "visitors": per_day_visitors.get(m["date"], 0)} for m, r in zip(messages, reacted, strict=True)
         ],

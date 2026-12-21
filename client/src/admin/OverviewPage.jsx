@@ -3,7 +3,7 @@ import { ArrowRight, Flag, MessageSquareText, VenetianMask } from 'lucide-react'
 import { Link } from 'react-router';
 import { Face } from '../components/Face.jsx';
 import { adminApi } from './api.js';
-import { Count, DailyBars, Stat, StatStrip, TideChart } from './Charts.jsx';
+import { Count, DailyBars, RankedBars, Stat, StatStrip, TideChart } from './Charts.jsx';
 import { PageHeader, QueryState, StatusBadge } from './ui.jsx';
 
 export const dashboardQuery = { queryKey: ['admin', 'dashboard'], queryFn: adminApi.dashboard, refetchInterval: 10_000 };
@@ -65,6 +65,24 @@ function Outcomes({ messages }) {
   );
 }
 
+const KINDS = { search: 'Search engines (organic)', social: 'Social media', invite: 'Invite links', direct: 'Direct or an app', other: 'Other websites' };
+
+/** Where the last 30 days' visitors came from: by kind, and the top sources. */
+function Sources({ sources }) {
+  const byKind = Object.entries(KINDS)
+    .map(([kind, label]) => ({ label, count: sources.filter((s) => s.kind === kind).reduce((sum, s) => sum + s.count, 0) }))
+    .filter((row) => row.count > 0)
+    .sort((a, b) => b.count - a.count);
+  const top = sources.slice(0, 10).map((s) => ({ label: s.name, count: s.count }));
+  const empty = 'Nobody yet. Share your link!';
+  return (
+    <>
+      <div className="min-w-0 xl:col-span-5"><RankedBars title="How visitors found GoFake (30 days)" rows={byKind} empty={empty} /></div>
+      <div className="min-w-0 xl:col-span-7"><RankedBars title="Top sources (30 days)" rows={top} empty={empty} /></div>
+    </>
+  );
+}
+
 export function OverviewPage() {
   const query = useQuery(dashboardQuery);
   return (
@@ -82,6 +100,7 @@ export function OverviewPage() {
               </StatStrip>
             </section>
             <div className="min-w-0 xl:col-span-12"><DailyBars title="Visitors" rows={daily} field="visitors" unit="Visitors" /></div>
+            <Sources sources={visitors.sources} />
             <div className="min-w-0 xl:col-span-8"><TideChart title="Messages received" rows={daily} field="messages" unit="Messages" /></div>
             <div className="grid xl:col-span-4"><NeedsYou pending={messages.pending} open={reports.open} fakes={fakeReports} /></div>
             <div className="min-w-0 xl:col-span-5"><Outcomes messages={messages} /></div>
