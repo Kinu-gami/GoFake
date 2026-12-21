@@ -53,7 +53,7 @@ export function SiteLayout() {
       <main id="main" className={`mx-auto w-full max-w-6xl flex-1 sm:px-6 sm:py-8 ${chatting ? '' : 'px-4 py-6'}`}><Outlet /></main>
       {!pathname.startsWith('/chats') && (
         <footer className="mx-auto mt-8 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 py-6 text-sm text-muted sm:px-6">
-          <span>Nobody here is who they say they are.</span>
+          <span>Nobody here is who they say they are. Made by <a href="https://x.com/krinalgami" target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-ink">Krinal Gami</a>.</span>
           <nav aria-label="More" className="flex flex-wrap gap-x-5">
             {MORE.map(([to, label]) => <Link key={to} to={`/${to}`} className="py-2 hover:text-ink">{label}</Link>)}
           </nav>

@@ -2,8 +2,10 @@
   "name": "relief",
   "version": "2.0.0",
   "private": true,
+  "author": "Krinal Gami (https://x.com/krinalgami)",
+  "license": "UNLICENSED",
   "type": "module",
-  "description": "Anonymous message sharing. No accounts, no profiles.",
+  "description": "GoFake: a playful site where everyone openly pretends to be somebody else.",
   "workspaces": [
     "client"
   ],

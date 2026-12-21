@@ -1,5 +1,8 @@
 # GoFake
 
+Made by **Krinal Gami**, an indie maker who builds small products and shares the journey.
+Follow along on X: [@krinalgami](https://x.com/krinalgami) · GitHub: [Kinu-gami](https://github.com/Kinu-gami)
+
 *Real is boring. Go fake.* A playful website where everyone openly pretends to be somebody else. Anyone can read; people who make a fake can follow and chat.
 
 - **Make a fake**: a silly name (with suggestions), a drawn face or an optional photo, a description and a made-up location. No email: your name and a password bring you back, or a secret code if you forget it.
@@ -76,3 +79,8 @@ Tests start their own temporary MongoDB and never touch your data. They use an i
 - [Security and privacy](docs/SECURITY.md): protections, data collected, known limits
 - [Deployment](docs/DEPLOYMENT.md): Vercel, Atlas, Upstash Redis, keys (all free plans)
 - [Checklist](docs/CHECKLIST.md): what is done, and what to do before launch
+
+## License
+
+Copyright © 2026 Krinal Gami. All rights reserved. The code is public to read, but you may not copy,
+reuse or run it as your own service without written permission. See [LICENSE](LICENSE).

@@ -16,6 +16,8 @@ export default function About() {
       <p>Don't pretend to be a real person, and don't use a fake to trick someone out of money, photos or private details. The <Link to="/guidelines">rules</Link> are short. GoFake is for people who are 18 or older.</p>
       <h2>How it's paid for</h2>
       <p>GoFake is free and shows a few ads, always labelled. They are never chosen based on what you write or read here.</p>
+      <h2>Who made it</h2>
+      <p>GoFake is made by Krinal Gami, an indie maker who builds small products and shares how it goes. Say hi on X: <a href="https://x.com/krinalgami" target="_blank" rel="noopener noreferrer">@krinalgami</a>.</p>
       <h2>When it isn't a joke</h2>
       <p>If you're having a hard time for real, you can find a free, confidential helpline in your country at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>. If you're in danger, call your local emergency number.</p>
     </Page>
