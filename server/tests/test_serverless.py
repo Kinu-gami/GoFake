@@ -1,5 +1,7 @@
 """Running on Vercel, where nothing runs between requests."""
 
+from pathlib import Path
+
 import httpx
 from starlette.requests import Request
 
@@ -75,3 +77,11 @@ def test_pasted_settings_lose_stray_spaces_and_line_breaks():
         {"SESSION_SECRET": " " + "x" * 40 + "\n", "MODERATION_PROVIDER": "rules\r\n", "LOG_LEVEL": "  "}
     )
     assert (found.session_secret, found.moderation_provider, found.log_level) == ("x" * 40, "rules", "info")
+
+
+def test_vercel_installs_the_same_packages():
+    def packages(path: Path) -> list[str]:
+        return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
+
+    root = Path(__file__).resolve().parents[2]
+    assert packages(root / "requirements.txt") == packages(root / "server" / "requirements.txt")

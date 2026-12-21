@@ -31,6 +31,8 @@ async def connect_database() -> None:
         except PyMongoError as error:
             await db.close()
             if settings.serverless:  # the next request tries again
+                detail = str(error).split(", Timeout:")[0][:300]  # names hosts, never the password
+                log(logging.CRITICAL, "Could not connect to MongoDB.", reason=type(error).__name__, detail=detail)
                 raise AppError(503, "UNAVAILABLE", "We couldn't reach the server. Please try again.") from error
             waits = isinstance(error, ConnectionFailure) and not settings.is_production
             hint = "Start it, and this continues by itself." if waits else "Check MONGODB_URI and that it is running."
