@@ -5,6 +5,7 @@ import { Portrait } from '../components/Portrait.jsx';
 import { ThemeButton } from '../components/ThemeButton.jsx';
 import { APP_NAME } from '../constants.js';
 import { useMe } from '../hooks/usePeople.js';
+import { countVisit } from '../utils/visit.js';
 
 export const Logo = () => (
   <span className="flex items-center gap-2 font-display text-2xl leading-none">
@@ -20,6 +21,7 @@ const tabLink = ({ isActive }) => `relative flex flex-1 flex-col items-center ga
 const MORE = [['about', 'About'], ['guidelines', 'Rules'], ['privacy', 'Privacy'], ['terms', 'Terms']];
 
 export function SiteLayout() {
+  useEffect(countVisit, []);
   const { pathname } = useLocation();
   const { profile, unread, news } = useMe();
   const chatting = pathname.startsWith('/chats/'); // a conversation fills the screen on phones

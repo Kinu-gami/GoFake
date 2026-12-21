@@ -36,6 +36,7 @@ export const fail = (code, text = 'Nope', extra = {}) => new ApiError({ code, me
 export function stubApi(overrides = {}) {
   const defaults = {
     config: async () => ({ gifsEnabled: true, captchaSiteKey: null }),
+    countVisit: async () => {},
     ads: async () => ({ feedFrequency: 3, placements: { feed: [], banner: [], sidebar: [] } }),
     me: async () => ({ profile: null, unread: 0, news: 0 }),
     question: async () => ({ day: '2026-12-19', text: 'What is your evil plan, step one?', answers: 0, isToday: true }),

@@ -160,6 +160,7 @@ async def test_acting_on_a_message_closes_its_reports(visitor):
     assert data["messages"] == {"total": 1, "published": 0, "pending": 0, "rejected": 0, "removed": 1}
     assert data["reports"] == {"total": 2, "open": 0}
     assert data["daily"][-1]["messages"] == 1
+    assert data["visitors"] == {"today": 0, "week": 0, "month": 0, "total": 0}
 
 
 # --- Advertising --------------------------------------------------------------

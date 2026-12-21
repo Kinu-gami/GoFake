@@ -18,6 +18,7 @@ from .messages import log_decision
 from .notices import notify_comment
 from .profiles import to_public as to_public_fake
 from .profiles import username_key
+from .visits import visitor_totals
 
 # --- Statistics ---------------------------------------------------------------
 
@@ -53,14 +54,16 @@ async def get_dashboard() -> dict:
     since = _start_of_range(days)
     recent = {"$match": {"createdAt": {"$gte": since}}}
     per_day = {"_id": _DAY, "messages": {"$sum": 1}, "published": _count_if("status", Status.APPROVED)}
-    by_status, reactions, reports, daily, daily_reactions, fake_reports = await asyncio.gather(
+    by_status, reactions, reports, daily, daily_reactions, fake_reports, visits = await asyncio.gather(
         _count_by(db.messages, "status"),
         db.reactions.estimated_document_count(),
         _count_by(db.reports, "status"),
         _rows(db.messages, recent, {"$group": per_day}),
         _rows(db.reactions, recent, {"$group": {"_id": _DAY, "reactions": {"$sum": 1}}}),
         db.profile_reports.count_documents({"status": ReportStatus.OPEN}),
+        visitor_totals(days),
     )
+    visitors, per_day_visitors = visits
     messages = _fill_days(since, days, daily, ("messages", "published"))
     reacted = _fill_days(since, days, daily_reactions, ("reactions",))
     return {
@@ -74,7 +77,10 @@ async def get_dashboard() -> dict:
         "reactions": reactions,
         "reports": {"total": sum(reports.values()), "open": reports.get(ReportStatus.OPEN, 0)},
         "fakeReports": fake_reports,
-        "daily": [{**m, **r} for m, r in zip(messages, reacted, strict=True)],
+        "visitors": visitors,
+        "daily": [
+            {**m, **r, "visitors": per_day_visitors.get(m["date"], 0)} for m, r in zip(messages, reacted, strict=True)
+        ],
     }
 
 

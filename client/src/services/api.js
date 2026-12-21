@@ -33,6 +33,7 @@ const person = (username) => `/people/${encodeURIComponent(username)}`;
 
 export const api = {
   config: () => data(http.get('/config')),
+  countVisit: () => http.post('/visit'), // once a day per browser
   ads: () => data(http.get('/ads')),
   // "all", "following", "@name" for one person, "?day" for answers to a question, or "#id" for a single message.
   feed: ({ source = 'all', cursor, signal }) => {

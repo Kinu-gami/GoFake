@@ -22,11 +22,13 @@ from ..services.games import guess
 from ..services.messages import create_message
 from ..services.reactions import clear_reaction, set_reaction
 from ..services.reports import report_message
+from ..services.visits import count_visit
 from .people import Me, Viewer, require_active
 
 router = APIRouter(prefix="/api")
 Session = Annotated[str | None, Depends(read_session)]
 read = Depends(limited("read", 240, 60))
+visit = Depends(limited("visit", 6, 86_400))  # a browser says so once a day; a few more for shared addresses
 react = Depends(limited("react", 60, 60))
 report = Depends(limited("report", 10, 600))
 gifs = Depends(limited("gifs", 40, 60))
@@ -186,3 +188,10 @@ async def remove_reaction(message_id: Id, session: Session):
 async def post_report(request: Request, message_id: Id, body: CreateReport):
     await report_message(message_id, ensure_session(request), body.reason)
     return ok({"received": True}, 201)
+
+
+@router.post("/visit", dependencies=[visit])
+async def visited():
+    """Counts one visitor for today. Nothing about the visitor is stored."""
+    await count_visit()
+    return Response(status_code=204)

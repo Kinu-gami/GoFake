@@ -3,7 +3,7 @@ import { ArrowRight, Flag, MessageSquareText, VenetianMask } from 'lucide-react'
 import { Link } from 'react-router';
 import { Face } from '../components/Face.jsx';
 import { adminApi } from './api.js';
-import { Count, DailyBars, TideChart } from './Charts.jsx';
+import { Count, DailyBars, Stat, StatStrip, TideChart } from './Charts.jsx';
 import { PageHeader, QueryState, StatusBadge } from './ui.jsx';
 
 export const dashboardQuery = { queryKey: ['admin', 'dashboard'], queryFn: adminApi.dashboard, refetchInterval: 10_000 };
@@ -71,8 +71,17 @@ export function OverviewPage() {
     <>
       <PageHeader title="Overview" />
       <QueryState query={query}>
-        {({ messages, reactions, reports, fakeReports, daily }) => (
+        {({ messages, reactions, reports, fakeReports, daily, visitors }) => (
           <div className="grid gap-4 xl:grid-cols-12">
+            <section aria-label="Visitors" className="min-w-0 xl:col-span-12">
+              <StatStrip>
+                <Stat label="Visitors today" value={visitors.today} />
+                <Stat label="Last 7 days" value={visitors.week} />
+                <Stat label="Last 30 days" value={visitors.month} />
+                <Stat label="Since the start" value={visitors.total} note="Each browser counts once a day." />
+              </StatStrip>
+            </section>
+            <div className="min-w-0 xl:col-span-12"><DailyBars title="Visitors" rows={daily} field="visitors" unit="Visitors" /></div>
             <div className="min-w-0 xl:col-span-8"><TideChart title="Messages received" rows={daily} field="messages" unit="Messages" /></div>
             <div className="grid xl:col-span-4"><NeedsYou pending={messages.pending} open={reports.open} fakes={fakeReports} /></div>
             <div className="min-w-0 xl:col-span-5"><Outcomes messages={messages} /></div>

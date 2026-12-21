@@ -17,6 +17,7 @@ export default function Privacy() {
         <li><strong>Your chats.</strong> Only you and the other person can open them. They are stored on our server and are not end-to-end encrypted. Our moderators see part of one only if one of you reports the other and chooses to include the last 20 messages.</li>
         <li><strong>Scrambled versions of your password and secret code.</strong> We can check them, but we can't read them or send them to you.</li>
         <li><strong>Photos</strong> are redrawn before we store them, which removes the hidden details phones add, such as where and when one was taken. What can be seen in the picture stays, so check it for faces, names and places. A profile photo is optional, is cut to a small square, and is deleted when you change or remove it. The camera is only on while you take a photo, and nothing is sent until you publish.</li>
+        <li><strong>How many people visit.</strong> Your browser remembers the day it was last counted, and tells us once a day. We keep only the total for each day: no address, no identifier.</li>
         <li><strong>Results of our checks</strong>, such as "possible spam", kept for up to 180 days.</li>
       </ul>
       <h2>Cookies</h2>

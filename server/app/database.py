@@ -83,7 +83,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "votes": [IndexModel([("week", 1), ("forId", 1)]), IndexModel([("voterId", 1)]), _EXPIRES],
     "winners": [],  # one for each week
     "waiting": [_EXPIRES],  # in line for a surprise chat; each has the id of its fake
-    "invites": [IndexModel([("profileId", 1)]), _EXPIRES],  # each id is a keyed hash of the link
+    "invites": [IndexModel([("profileId", 1)]), _EXPIRES],
+    "visits": [],  # one per UTC day: how many browsers opened the site  # each id is a keyed hash of the link
     "moderationlogs": [_NEWEST, IndexModel([("messageId", 1), ("createdAt", -1)]), _EXPIRES],
     "auditlogs": [_NEWEST, _EXPIRES],
     "admins": [IndexModel([("email", 1)], unique=True)],
@@ -108,6 +109,7 @@ class Database:
     winners: AsyncCollection
     waiting: AsyncCollection
     invites: AsyncCollection
+    visits: AsyncCollection
     profiles: AsyncCollection
     profile_sessions: AsyncCollection
     follows: AsyncCollection
@@ -150,6 +152,7 @@ class Database:
         self.winners = self.raw["winners"]
         self.waiting = self.raw["waiting"]
         self.invites = self.raw["invites"]
+        self.visits = self.raw["visits"]
         self.profiles = self.raw["profiles"]
         self.profile_sessions = self.raw["profilesessions"]
         self.follows = self.raw["follows"]
