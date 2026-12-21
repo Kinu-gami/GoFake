@@ -1,0 +1,2 @@
+# For Vercel, which looks for this file here. The list itself is in server/requirements.txt.
+-r server/requirements.txt

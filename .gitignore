@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vite/
+test-results/
+playwright-report/
+.vercel/
+e2e/.results/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

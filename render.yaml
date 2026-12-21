@@ -1,0 +1,22 @@
+# Render Blueprint for the API. Values marked `sync: false` are asked for in the dashboard.
+services:
+  - type: web
+    name: gofake-api
+    runtime: python
+    plan: starter # free instances sleep, which also stops retries of waiting messages
+    buildCommand: pip install -r server/requirements.txt
+    startCommand: cd server && exec python -m app
+    healthCheckPath: /api/health/ready
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: PYTHON_VERSION, value: "3.13.7" }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: MONGODB_URI, sync: false }
+      - { key: REDIS_URL, sync: false }
+      - { key: CLIENT_ORIGINS, sync: false }
+      - { key: TRUST_PROXY, value: "1" } # check it after the first deploy: docs/DEPLOYMENT.md
+      - { key: MODERATION_PROVIDER, value: anthropic }
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: GIPHY_API_KEY, sync: false }
+      - { key: TURNSTILE_SITE_KEY, sync: false }
+      - { key: TURNSTILE_SECRET_KEY, sync: false }

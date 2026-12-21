@@ -1,0 +1,47 @@
+{
+  "appName": "GoFake",
+  "defaultDisplayName": "Anonymous",
+  "limits": {
+    "DISPLAY_NAME_MAX": 30,
+    "USERNAME_MIN": 3,
+    "USERNAME_MAX": 24,
+    "DESCRIPTION_MAX": 160,
+    "LOCATION_MAX": 40,
+    "CLAIM_MAX": 120,
+    "PASSWORD_MIN": 8,
+    "PASSWORD_MAX": 200,
+    "GIF_QUERY_MAX": 50,
+    "FEED_PAGE_DEFAULT": 20,
+    "FEED_PAGE_MAX": 50
+  },
+  "avatar": { "color": 8, "shape": 5, "eyes": 6, "mouth": 6, "extra": 8 },
+  "reactions": [
+    { "type": "love", "label": "Love", "emoji": "❤️" },
+    { "type": "support", "label": "Support", "emoji": "🤗" },
+    { "type": "funny", "label": "Funny", "emoji": "😂" },
+    { "type": "like", "label": "Like", "emoji": "👍" }
+  ],
+  "selfHarmPhrases": [
+    "suicid(?:e|al)",
+    "self[- ]?harm(?:ing|ed)?",
+    "(?:kill|killing|hurt|hurting|cut|cutting) my ?self",
+    "(?:want|wanna|wish|ready|going) (?:to )?(?:i )?(?:die|be dead|was dead|were dead|disappear forever|not (?:exist|be alive|wake up))",
+    "don'?t want to (?:live|be alive|be here|exist|wake up)",
+    "end (?:my life|it all)",
+    "no reason to live",
+    "better off (?:dead|without me)",
+    "can'?t go on (?:anymore|any more|living)"
+  ],
+  "reportReasons": [
+    { "value": "spam", "label": "Spam" },
+    { "value": "hate_speech", "label": "Hate speech" },
+    { "value": "harassment", "label": "Harassment" },
+    { "value": "threats", "label": "Threats" },
+    { "value": "personal_information", "label": "Shares personal information" },
+    { "value": "inappropriate_gif", "label": "Inappropriate GIF or photo" },
+    { "value": "impersonation", "label": "Pretends to be a real person" },
+    { "value": "scam", "label": "Asks for money, photos or contact details" },
+    { "value": "underage", "label": "Seems to be under 18" },
+    { "value": "other", "label": "Something else" }
+  ]
+}

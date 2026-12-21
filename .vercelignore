@@ -1,0 +1,14 @@
+# Never upload: secrets, local tools and test files
+**/.env
+**/.env.*
+node_modules
+server/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+e2e
+server/tests
+client/tests
+test-results
+playwright-report
+coverage

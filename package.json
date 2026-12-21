@@ -1,0 +1,35 @@
+{
+  "name": "relief",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Anonymous message sharing. No accounts, no profiles.",
+  "workspaces": [
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently -k -n api,web -c green,blue \"node scripts/python.mjs -m app --reload\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "node scripts/python.mjs -m app",
+    "admin:create": "node scripts/python.mjs scripts/create_admin.py",
+    "lint": "eslint . && node scripts/python.mjs -m ruff check . && node scripts/python.mjs -m ruff format --check .",
+    "test": "npm run test:server && npm run test:client",
+    "test:server": "node scripts/python.mjs -m pytest -q",
+    "test:client": "npm run test -w client",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "mongodb": "^7.10.1",
+    "mongodb-memory-server-core": "^12.0.0"
+  }
+}
