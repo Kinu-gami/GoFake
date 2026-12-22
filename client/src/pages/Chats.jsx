@@ -3,7 +3,7 @@ import { ArrowLeft, Ban, Flag, LoaderCircle, Send, Smile, Trash2 } from 'lucide-
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { BlockDialog } from '../components/BlockDialog.jsx';
-import { Dialog } from '../components/Dialog.jsx';
+import { DeleteChat } from '../components/DeleteChat.jsx';
 import { Popover } from '../components/Popover.jsx';
 import { Portrait } from '../components/Portrait.jsx';
 import { ReportDialog } from '../components/ReportDialog.jsx';
@@ -22,7 +22,9 @@ const EmojiPanel = lazy(() => import('../components/EmojiPanel.jsx'));
 const iconButton = 'grid size-9 shrink-0 sm:size-10 place-items-center rounded-full text-muted hover:bg-sunken';
 
 function ChatList({ openId }) {
+  const navigate = useNavigate();
   const chats = useChats();
+  const [deleting, setDeleting] = useState(null); // the chat someone wants gone
   if (chats.isPending) return <p role="status" className="p-6 text-center text-muted">Loading…</p>;
   if (chats.isError && !chats.data)
     return (
@@ -33,20 +35,27 @@ function ChatList({ openId }) {
     );
   if (!chats.data.length) return <p className="p-6 text-center text-muted">No chats yet. <Link to="/people" className="link text-ink">Find someone</Link> and say hi, let us surprise you, or invite a friend.</p>;
   return (
-    <ul className="min-h-0 flex-1 overflow-y-auto p-2">
-      {chats.data.map(({ id, with: them, state, last, unread, via }) => (
-        <li key={id}>
-          <Link to={`/chats/${id}`} aria-current={id === openId ? 'page' : undefined} className={`flex items-center gap-3 rounded-2xl p-2.5 ${id === openId ? 'bg-sunken' : 'hover:bg-sunken'}`}>
-            <Portrait fake={them} className="size-13" />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold" dir="auto">{them.username}</span><span className="shrink-0 text-xs"><TimeAgo value={last.at} /></span></span>
-              <span className={`block truncate text-sm ${unread ? 'font-semibold' : 'text-muted'}`} dir="auto">{state === 'ASKED_ME' ? 'Wants to chat with you' : !last.text ? (via === 'invite' ? 'A new chat. Say hi!' : 'A surprise chat. Say hi!') : `${last.mine ? 'You: ' : ''}${last.text}`}</span>
-            </span>
-            {unread && id !== openId && <span className="size-3 shrink-0 rounded-full bg-accent"><span className="sr-only">Unread</span></span>}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+        {chats.data.map((chat) => {
+          const { id, with: them, state, last, unread, via } = chat;
+          return (
+            <li key={id} className={`flex items-center rounded-2xl pr-1 ${id === openId ? 'bg-sunken' : 'hover:bg-sunken'}`}>
+              <Link to={`/chats/${id}`} aria-current={id === openId ? 'page' : undefined} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-2.5">
+                <Portrait fake={them} className="size-13" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold" dir="auto">{them.username}</span><span className="shrink-0 text-xs"><TimeAgo value={last.at} /></span></span>
+                  <span className={`block truncate text-sm ${unread ? 'font-semibold' : 'text-muted'}`} dir="auto">{state === 'ASKED_ME' ? 'Wants to chat with you' : !last.text ? (via === 'invite' ? 'A new chat. Say hi!' : 'A surprise chat. Say hi!') : `${last.mine ? 'You: ' : ''}${last.text}`}</span>
+                </span>
+                {unread && id !== openId && <span className="size-3 shrink-0 rounded-full bg-accent"><span className="sr-only">Unread</span></span>}
+              </Link>
+              <button type="button" onClick={() => setDeleting(chat)} aria-label={`Delete chat with ${them.username}`} title="Delete chat" className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>
+            </li>
+          );
+        })}
+      </ul>
+      {deleting && <DeleteChat chat={deleting} onClose={() => setDeleting(null)} onDeleted={() => deleting.id === openId && navigate('/chats', { replace: true })} />}
+    </>
   );
 }
 
@@ -164,15 +173,7 @@ function Conversation({ id }) {
       {chat.state === 'ASKED_ME' && <Request name={name} change={change} onLeave={leave} />}
       {open === 'report' && <ReportDialog username={name} chatId={id} onClose={close} />}
       {open === 'block' && <BlockDialog username={name} onClose={close} onBlocked={leave} />}
-      {open === 'delete' && (
-        <Dialog title="Delete this chat?" onClose={close}>
-          <p>It disappears for you. {name} keeps a copy until they delete it too.</p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button type="button" onClick={close} className="btn-quiet">Cancel</button>
-            <button type="button" disabled={change.isPending} onClick={() => change.mutate('delete', { onSuccess: leave })} className="btn-danger">Delete</button>
-          </div>
-        </Dialog>
-      )}
+      {open === 'delete' && <DeleteChat chat={chat} onClose={close} onDeleted={leave} />}
     </>
   );
 }

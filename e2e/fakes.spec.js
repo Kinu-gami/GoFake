@@ -159,6 +159,13 @@ test('chat with someone: they accept, both talk, and rules apply', async ({ page
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(other.getByRole('log')).toContainText('My horse is wet.', { timeout: 10_000 });
 
+  // Deleting from the list removes it for one side only.
+  await page.goto('/chats');
+  await page.getByRole('button', { name: `Delete chat with ${them}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No chats yet.')).toBeVisible();
+  await expect(other.getByRole('log')).toContainText('My horse is wet.');
+
   await other.getByRole('button', { name: `Block ${me}` }).click();
   await other.getByRole('dialog').getByRole('button', { name: 'Block', exact: true }).click();
   await expect(other.getByText('No chats yet.')).toBeVisible();

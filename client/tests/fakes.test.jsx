@@ -181,3 +181,24 @@ it('draws the same face for the same anonymous message, and different ones for o
   for (const value of Object.values(faceFor('anything'))) expect(Number.isInteger(value)).toBe(true);
 });
 
+it('deletes a chat from the list, only after asking', async () => {
+  let chats = [chat(), chat({ id: 'c2', state: 'ASKED_ME', with: fake({ username: 'LadyLemon' }) })];
+  const { deleteChat } = stubApi({
+    me: async () => ({ profile: fake({ id: 'me', username: 'SirSpoon' }), unread: 0, news: 0 }),
+    surpriseStatus: async () => ({ around: 0, waiting: 0, inLine: null }),
+    chats: async () => chats,
+    deleteChat: async (id) => { chats = chats.filter((c) => c.id !== id); },
+  });
+  const { user } = show(<Chats />, '/chats');
+  await user.click(await screen.findByRole('button', { name: 'Delete chat with LadyLemon' }));
+  expect(screen.getByText(/turns down their request/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(deleteChat).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole('button', { name: 'Delete chat with LadyLemon' }));
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(screen.queryByText('LadyLemon')).toBeNull());
+  expect(deleteChat).toHaveBeenCalledExactlyOnceWith('c2');
+  expect(screen.getByRole('button', { name: 'Delete chat with CaptainNoodle' })).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
