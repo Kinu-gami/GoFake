@@ -71,6 +71,27 @@ async def test_unread_until_read(visitor):
     assert (await data(me, "/me"))["unread"] == 0
 
 
+async def test_the_writer_learns_what_was_seen_once_the_chat_is_open(visitor):
+    me, them = await join(visitor), await join(visitor, "SirSpoon")
+    chat = (await hi(me, "SirSpoon")).json()["data"]["id"]
+
+    async def seen(client) -> list:
+        return [m.get("seen") for m in (await data(client, f"/chats/{chat}"))["messages"]]
+
+    await them.post(f"/api/chats/{chat}/read")
+    assert await seen(me) == [None]  # reading a request without answering stays private
+    await them.post(f"/api/chats/{chat}/accept")
+    assert await seen(me) == [True]
+    assert (await say(me, chat, "Anyone home?")).json()["data"]["message"]["seen"] is False
+    assert await seen(me) == [True, False]
+    assert await seen(them) == [None, None]  # only for one's own messages
+    await them.post(f"/api/chats/{chat}/read")
+    assert await seen(me) == [True, True]
+    await say(me, chat, "Knock knock")
+    await say(them, chat, "Who's there?")  # answering is reading
+    assert await seen(me) == [True, True, True, None]
+
+
 async def test_a_message_sent_twice_is_stored_once(visitor):
     me, _, chat = await open_chat(visitor)
     key = str(uuid.uuid4())

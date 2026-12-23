@@ -230,3 +230,15 @@ it('names days by the calendar, not by 24 hours', () => {
   expect(dayName(new Date(2025, 11, 31, 23, 59), now)).toBe('Yesterday');
   expect(dayName(new Date(2025, 11, 30, 23, 59), now)).toBe('Tue, Dec 30, 2025');
 });
+
+it('has sleepy eyes on my own messages that open once they are read', async () => {
+  const items = [
+    { id: 'm1', text: 'Ahoy', mine: false, at },
+    { id: 'm2', text: 'Hello', mine: true, at, seen: true },
+    { id: 'm3', text: 'Anyone?', mine: true, at, seen: false },
+  ];
+  stubApi({ ...wearing, chats: async () => [chat()], chat: async () => ({ chat: chat(), items, nextCursor: null }), readChat: async () => {} });
+  show(inApp, '/chats/c1');
+  const log = await screen.findByRole('log');
+  expect(within(log).getAllByRole('img').map((eyes) => eyes.getAttribute('aria-label'))).toEqual(['Seen', 'Sent']);
+});

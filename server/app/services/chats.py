@@ -91,9 +91,14 @@ def _to_public(chat: dict, me: dict, them: dict) -> dict:
     }
 
 
-def _message(row: dict, me: dict) -> dict:
+def _message(row: dict, me: dict, chat: dict | None = None) -> dict:
+    """`seen` is for the writer only, once the chat is open. It says whether, never when."""
     mine = row["senderId"] == me["_id"]
-    return {"id": str(row["_id"]), "text": row["text"], "mine": mine, "at": iso(row["createdAt"])}
+    message = {"id": str(row["_id"]), "text": row["text"], "mine": mine, "at": iso(row["createdAt"])}
+    if mine and chat and chat["state"] == ChatState.OPEN:
+        read = (chat.get("readAt") or {}).get(str(_other(chat, me)))
+        message["seen"] = read is not None and read >= row["createdAt"]
+    return message
 
 
 async def _people(chats: list[dict], me: dict) -> dict[ObjectId, dict]:
@@ -146,7 +151,7 @@ async def get_chat(chat_id: ObjectId, me: dict, before: ObjectId | None = None) 
     rows = await db.chat_messages.find(match).sort("_id", -1).limit(_PAGE + 1).to_list()
     page = rows[:_PAGE]
     older = str(page[-1]["_id"]) if len(rows) > _PAGE else None
-    return _to_public(chat, me, them), [_message(r, me) for r in reversed(page)], older
+    return _to_public(chat, me, them), [_message(r, me, chat) for r in reversed(page)], older
 
 
 def _submission_key(me: dict, submission_id: str) -> str:
@@ -181,7 +186,7 @@ async def send(chat_id: ObjectId, me: dict, text: str, submission_id: str) -> tu
         mine = chat["startedBy"] == me["_id"]
         message = "They haven't answered yet. You can write more once they accept."
         raise AppError(409, "NOT_ACCEPTED", message if mine else "Accept the chat first.")
-    return _message(await _write(chat_id, me, text, _submission_key(me, submission_id)), me), support
+    return _message(await _write(chat_id, me, text, _submission_key(me, submission_id)), me, chat), support
 
 
 async def start(me: dict, username: str, text: str, submission_id: str) -> tuple[str, bool]:

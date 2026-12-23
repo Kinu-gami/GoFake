@@ -136,11 +136,11 @@ export function useChat(id) {
     refetchOnWindowFocus: true,
   });
   const unread = query.data?.chat.unread;
-  const last = query.data?.chat.last.at;
+  const { dataUpdatedAt } = query; // so that coming back to a hidden tab counts as reading too
   useEffect(() => {
     if (!unread || document.hidden) return;
     api.readChat(id).then(() => client.invalidateQueries({ queryKey: ME }), () => {});
-  }, [client, id, unread, last]);
+  }, [client, id, unread, dataUpdatedAt]);
   return query;
 }
 

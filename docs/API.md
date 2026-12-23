@@ -112,7 +112,7 @@ Signed in by the `gofake` cookie. What needs a fake answers 401 `NEED_A_FAKE` wi
 | `POST /chats/:id/messages` | `{ text, submissionId }` | 40/min |
 | `POST /chats/:id/accept`, `/read`, `DELETE /chats/:id` | Deleting removes it for you only | |
 
-A chat's `state` is `OPEN`, `WAITING` (for them) or `ASKED_ME`.
+A chat's `state` is `OPEN`, `WAITING` (for them) or `ASKED_ME`. In an open chat, your own messages have `seen`: whether the other person has read them, never when.
 
 ## Administration
 

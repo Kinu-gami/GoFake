@@ -7,6 +7,7 @@ import { DeleteChat } from '../components/DeleteChat.jsx';
 import { Popover } from '../components/Popover.jsx';
 import { Portrait } from '../components/Portrait.jsx';
 import { ReportDialog } from '../components/ReportDialog.jsx';
+import { SeenEyes } from '../components/SeenEyes.jsx';
 import { SupportPanel } from '../components/SupportPanel.jsx';
 import { InviteFriend } from '../components/InviteFriend.jsx';
 import { SurpriseChat, SurpriseStatus } from '../components/SurpriseChat.jsx';
@@ -161,7 +162,7 @@ function Conversation({ id }) {
         {query.hasNextPage && <button type="button" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className="btn-quiet mx-auto mb-3 shrink-0">Earlier messages</button>}
         <p className="mx-auto mt-auto mb-3 max-w-sm text-center text-sm text-muted">You're both pretending. Never share your real name, number, photos or money here.</p>
         {!messages.length && chat.state === 'OPEN' && <p className="mx-auto mb-auto text-center font-display text-2xl">You two just met. Who goes first?</p>}
-        {messages.map(({ id: key, text, mine, at }, i) => {
+        {messages.map(({ id: key, text, mine, at, seen }, i) => {
           const day = dayName(at);
           return (
             <Fragment key={key}>
@@ -170,7 +171,10 @@ function Conversation({ id }) {
               <p className={`flex w-fit max-w-[80%] flex-wrap items-end justify-end gap-x-2.5 rounded-3xl px-4 py-2.5 ${mine ? 'self-end rounded-br-md bg-accent text-on-accent' : 'self-start rounded-bl-md bg-sunken'}`}>
                 <span className="sr-only">{mine ? 'You: ' : `${name}: `}</span>
                 <span dir="auto" className="min-w-0 grow wrap-anywhere whitespace-pre-wrap">{text}</span>
-                <time dateTime={at} title={fullDate(at)} className={`shrink-0 text-[0.625rem] ${mine ? '' : 'text-muted'}`}>{clockTime(at)}</time>
+                <span className={`flex shrink-0 items-center gap-1 text-[0.625rem] ${mine ? '' : 'text-muted'}`}>
+                  <time dateTime={at} title={fullDate(at)}>{clockTime(at)}</time>
+                  {seen !== undefined && <SeenEyes seen={seen} />}
+                </span>
               </p>
             </Fragment>
           );
