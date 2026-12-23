@@ -19,8 +19,8 @@ export function timeAgo(value, now = Date.now()) {
 
 export const fullDate = (value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-/** "10:42 PM" or "22:42", the way the reader's device writes it. */
-export const clockTime = (value) => new Date(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+/** "10:42 pm", also on a device set to 24 hours. */
+export const clockTime = (value) => new Date(value).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
 
 /** "Today", "Yesterday" or "Mon, Dec 21", by the reader's own calendar. */
 export function dayName(value, now = Date.now()) {

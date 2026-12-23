@@ -170,7 +170,7 @@ function Conversation({ id }) {
               <p className={`flex w-fit max-w-[80%] flex-wrap items-end justify-end gap-x-2.5 rounded-3xl px-4 py-2.5 ${mine ? 'self-end rounded-br-md bg-accent text-on-accent' : 'self-start rounded-bl-md bg-sunken'}`}>
                 <span className="sr-only">{mine ? 'You: ' : `${name}: `}</span>
                 <span dir="auto" className="min-w-0 grow wrap-anywhere whitespace-pre-wrap">{text}</span>
-                <time dateTime={at} title={fullDate(at)} className={`shrink-0 text-[0.5625rem] ${mine ? '' : 'text-muted'}`}>{clockTime(at)}</time>
+                <time dateTime={at} title={fullDate(at)} className={`shrink-0 text-[0.625rem] ${mine ? '' : 'text-muted'}`}>{clockTime(at)}</time>
               </p>
             </Fragment>
           );

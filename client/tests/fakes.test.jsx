@@ -219,6 +219,11 @@ it('shows when each message was sent, under the day it was sent', async () => {
   expect(within(log).getAllByText('Today')).toHaveLength(1);
 });
 
+it('always writes am or pm', () => {
+  expect(clockTime(new Date(2026, 0, 1, 0, 5))).toMatch(/^12:05\sam$/);
+  expect(clockTime(new Date(2026, 0, 1, 16, 2))).toMatch(/^4:02\spm$/);
+});
+
 it('names days by the calendar, not by 24 hours', () => {
   const now = new Date(2026, 0, 1, 0, 10).getTime();
   expect(dayName(new Date(2026, 0, 1, 0, 1), now)).toBe('Today');
