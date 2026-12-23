@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft, Ban, Flag, LoaderCircle, Send, Smile, Trash2 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { BlockDialog } from '../components/BlockDialog.jsx';
 import { DeleteChat } from '../components/DeleteChat.jsx';
@@ -15,7 +15,7 @@ import { useGrowingField } from '../hooks/useGrowingField.js';
 import { useAddToChat, useChat, useChatChange, useChats, useMe } from '../hooks/usePeople.js';
 import { useTitle } from '../hooks/useTitle.js';
 import { api } from '../services/api.js';
-import { fullDate } from '../utils/time.js';
+import { clockTime, dayName, fullDate } from '../utils/time.js';
 import { uuid } from '../utils/uuid.js';
 
 const EmojiPanel = lazy(() => import('../components/EmojiPanel.jsx'));
@@ -161,11 +161,20 @@ function Conversation({ id }) {
         {query.hasNextPage && <button type="button" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className="btn-quiet mx-auto mb-3 shrink-0">Earlier messages</button>}
         <p className="mx-auto mt-auto mb-3 max-w-sm text-center text-sm text-muted">You're both pretending. Never share your real name, number, photos or money here.</p>
         {!messages.length && chat.state === 'OPEN' && <p className="mx-auto mb-auto text-center font-display text-2xl">You two just met. Who goes first?</p>}
-        {messages.map(({ id: key, text, mine, at }) => (
-          <p key={key} title={fullDate(at)} dir="auto" className={`w-fit max-w-[80%] rounded-3xl px-4 py-2.5 wrap-anywhere whitespace-pre-wrap ${mine ? 'self-end rounded-br-md bg-accent text-on-accent' : 'self-start rounded-bl-md bg-sunken'}`}>
-            <span className="sr-only">{mine ? 'You: ' : `${name}: `}</span>{text}
-          </p>
-        ))}
+        {messages.map(({ id: key, text, mine, at }, i) => {
+          const day = dayName(at);
+          return (
+            <Fragment key={key}>
+              {(i === 0 || dayName(messages[i - 1].at) !== day) && <p className="mx-auto my-2 text-xs font-semibold text-muted">{day}</p>}
+              {/* The time sits beside a short message, and under a long one. */}
+              <p className={`flex w-fit max-w-[80%] flex-wrap items-end justify-end gap-x-2.5 rounded-3xl px-4 py-2.5 ${mine ? 'self-end rounded-br-md bg-accent text-on-accent' : 'self-start rounded-bl-md bg-sunken'}`}>
+                <span className="sr-only">{mine ? 'You: ' : `${name}: `}</span>
+                <span dir="auto" className="min-w-0 grow wrap-anywhere whitespace-pre-wrap">{text}</span>
+                <time dateTime={at} title={fullDate(at)} className={`shrink-0 text-[0.6875rem] ${mine ? '' : 'text-muted'}`}>{clockTime(at)}</time>
+              </p>
+            </Fragment>
+          );
+        })}
       </div>
       {support && <div className="p-3"><SupportPanel onClose={() => setSupport(false)} /></div>}
       {chat.state === 'OPEN' && <ChatForm id={id} onSupport={() => setSupport(true)} />}

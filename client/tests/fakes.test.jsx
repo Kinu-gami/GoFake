@@ -1,3 +1,4 @@
+import { clockTime, dayName } from '../src/utils/time.js';
 import { faceFor } from '../src/components/Face.jsx';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
@@ -201,4 +202,26 @@ it('deletes a chat from the list, only after asking', async () => {
   expect(deleteChat).toHaveBeenCalledExactlyOnceWith('c2');
   expect(screen.getByRole('button', { name: 'Delete chat with CaptainNoodle' })).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('shows when each message was sent, under the day it was sent', async () => {
+  const daysAgo = (n, hour) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(hour, 5, 0, 0); return d.toISOString(); };
+  const items = [
+    { id: 'm1', text: 'Ahoy', mine: false, at: daysAgo(1, 9) },
+    { id: 'm2', text: 'Morning', mine: true, at: daysAgo(1, 10) },
+    { id: 'm3', text: 'Still here?', mine: false, at: daysAgo(0, 0) },
+  ];
+  stubApi({ ...wearing, chats: async () => [chat()], chat: async () => ({ chat: chat(), items, nextCursor: null }), readChat: async () => {} });
+  show(inApp, '/chats/c1');
+  const log = await screen.findByRole('log');
+  for (const { at: sent } of items) expect(within(log).getByText(clockTime(sent))).toHaveAttribute('dateTime', sent);
+  expect(within(log).getAllByText('Yesterday')).toHaveLength(1);
+  expect(within(log).getAllByText('Today')).toHaveLength(1);
+});
+
+it('names days by the calendar, not by 24 hours', () => {
+  const now = new Date(2026, 0, 1, 0, 10).getTime();
+  expect(dayName(new Date(2026, 0, 1, 0, 1), now)).toBe('Today');
+  expect(dayName(new Date(2025, 11, 31, 23, 59), now)).toBe('Yesterday');
+  expect(dayName(new Date(2025, 11, 30, 23, 59), now)).toBe('Tue, Dec 30, 2025');
 });

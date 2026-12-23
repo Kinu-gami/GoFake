@@ -18,3 +18,17 @@ export function timeAgo(value, now = Date.now()) {
 }
 
 export const fullDate = (value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** "10:42 PM" or "22:42", the way the reader's device writes it. */
+export const clockTime = (value) => new Date(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+/** "Today", "Yesterday" or "Mon, Dec 21", by the reader's own calendar. */
+export function dayName(value, now = Date.now()) {
+  const date = new Date(value);
+  const today = new Date(now);
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  const sameYear = date.getFullYear() === today.getFullYear();
+  return date.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+}
