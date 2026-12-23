@@ -9,6 +9,9 @@ import { startTheme } from './utils/theme.js';
 
 startTheme();
 
+// Only for the "no internet" page: public/sw.js stores nothing else.
+if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(() => {});
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

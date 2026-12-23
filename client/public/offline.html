@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>GoFake: no internet</title>
+    <style>
+      :root { color-scheme: light dark; --canvas: #ffc4dc; --ink: #2b1038; --button: #c9270c; --on: #fff; }
+      @media (prefers-color-scheme: dark) { :root { --canvas: #1f0b30; --ink: #fff0f8; --button: #ffdd3d; --on: #2b1038; } }
+      body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; box-sizing: border-box; text-align: center; font: 1.05rem/1.5 system-ui, sans-serif; background: var(--canvas); color: var(--ink); }
+      svg { width: 7rem; }
+      h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+      p { margin: 0; }
+      a { margin-top: .5rem; padding: .7rem 1.4rem; border-radius: 99px; background: var(--button); color: var(--on); font-weight: 600; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#ffd21f"/><path d="M3 19c5-6 14-5 21-1.500C31 14 40 13 45 19c.5 9-4 14.500-11 14.500-5 0-7.500-3-10-5.500-2.500 2.500-5 5.500-10 5.500C7 33.500 2.500 28 3 19Z" fill="#2b1038"/><g fill="#fff"><ellipse cx="14" cy="23.500" rx="5" ry="4.500"/><ellipse cx="34" cy="23.500" rx="5" ry="4.500"/></g><g fill="#2b1038"><circle cx="16" cy="24" r="2.300"/><circle cx="36" cy="24" r="2.300"/></g><path d="M17 37q7 5 14 0" fill="none" stroke="#2b1038" stroke-width="3" stroke-linecap="round"/></svg>
+    <h1>Your internet went undercover.</h1>
+    <p>GoFake needs a connection. Check yours and try again.</p>
+    <a href="">Try again</a>
+    <script>addEventListener('online', () => location.reload());</script>
+  </body>
+</html>
