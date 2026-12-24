@@ -20,6 +20,6 @@ test('can be installed as an app, and says so when there is no internet', async 
   await expect(page.getByRole('heading', { name: 'Your internet went undercover.' })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${test.info().project.name}-offline.png` });
   await context.setOffline(false);
-  await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible(); // by itself
+  await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible({ timeout: 10_000 }); // by itself
   await expect(page).toHaveURL(/\/people$/);
 });

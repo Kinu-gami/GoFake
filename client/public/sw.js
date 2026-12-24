@@ -1,6 +1,6 @@
 // Shows a friendly page when someone opens GoFake without internet. Nothing else is ever stored:
 // pages, chats and pictures always come from the network. Change the number when offline.html changes.
-const CACHE = 'offline-1';
+const CACHE = 'offline-2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

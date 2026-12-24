@@ -20,6 +20,11 @@
     <h1>Your internet went undercover.</h1>
     <p>GoFake needs a connection. Check yours and try again.</p>
     <a href="">Try again</a>
-    <script>addEventListener('online', () => location.reload());</script>
+    <script>
+      // Devices often say "online" a moment before anything gets through, so keep checking.
+      const retry = () => fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store' }).then((res) => res.ok && location.reload(), () => {});
+      addEventListener('online', retry);
+      setInterval(retry, 3000);
+    </script>
   </body>
 </html>
