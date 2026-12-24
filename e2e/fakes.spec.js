@@ -355,3 +355,43 @@ test('an administrator finds someone in the list, reads their messages, bans the
   await expect(page.getByRole('heading', { name: me, exact: true })).toBeVisible();
   await admin.context().close();
 });
+
+test('edit and delete what I said, and nobody else can', async ({ page, browser }) => {
+  test.slow();
+  await goFake(page);
+  await page.goto('/');
+  const text = unique('I own nine spoons');
+  await publish(page, text);
+  await card(page, text).getByRole('button', { name: 'Edit your message' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Your message').fill('Call me on +1 415 555 0132');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  const changed = unique('I own ten spoons');
+  await dialog.getByLabel('Your message').fill(changed);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(card(page, changed)).toContainText('edited');
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/');
+  await expect(card(other, changed)).toContainText('edited');
+  await expect(card(other, changed).getByRole('button', { name: 'Report this message' })).toBeVisible();
+  await expect(card(other, changed).getByRole('button', { name: 'Delete your message' })).toHaveCount(0);
+  await expect(card(other, text)).toHaveCount(0);
+
+  await card(page, changed).getByRole('button', { name: /^Comments/ }).click();
+  await card(page, changed).getByLabel('Your comment').fill('Eleven, actually');
+  await card(page, changed).getByRole('button', { name: 'Comment', exact: true }).click();
+  await card(page, changed).getByRole('button', { name: 'Delete your comment' }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('Eleven, actually')).toHaveCount(0);
+
+  await card(page, changed).getByRole('button', { name: 'Delete your message' }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(card(page, changed)).toHaveCount(0);
+  await expect(card(other, changed)).toHaveCount(0, { timeout: 20_000 }); // by itself
+  await page.reload();
+  await expect(page.getByRole('article').first()).toBeVisible();
+  await expect(card(page, changed)).toHaveCount(0);
+  await other.context().close();
+});

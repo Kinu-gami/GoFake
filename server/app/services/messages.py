@@ -11,7 +11,7 @@ from ..clock import days_from_now, now
 from ..config import settings
 from ..constants import DEFAULT_DISPLAY_NAME, REACTION_TYPES, Status
 from ..database import db
-from ..errors import AppError, bad_request, forbidden
+from ..errors import AppError, bad_request, forbidden, not_found
 from ..gifs import resolve_gif
 from ..logs import log
 from ..moderation import Decision, Finding, ModerationUnavailable, moderate
@@ -22,7 +22,7 @@ from ..questions import still_open
 from ..schemas import CreateMessage
 from ..security import keyed_hash
 from ..text import clean_name, clean_text, content_fingerprint
-from .feed import find_public, invalidate_feed
+from .feed import GONE, find_public, invalidate_feed
 from .notices import notify_comment
 
 # Messages have no character limit. This only stops uploads meant to exhaust the server: it is
@@ -65,20 +65,20 @@ async def _duplicate_findings(message: dict) -> list[Finding]:
     return [Finding("duplicate", 0.6)] if copies else []
 
 
-def _outcome(message: dict, result: Decision) -> dict:
-    changes: dict = {
-        "status": result.status,
-        "updatedAt": now(),
-        "moderationResult": {
-            "decision": result.status,
-            "categories": result.categories,
-            "scores": result.scores,
-            "provider": result.provider,
-            "reason": result.reason,
-            "supportSuggested": result.support_suggested,
-            "automatic": result.automatic,
-        },
+def _review(result: Decision) -> dict:
+    return {
+        "decision": result.status,
+        "categories": result.categories,
+        "scores": result.scores,
+        "provider": result.provider,
+        "reason": result.reason,
+        "supportSuggested": result.support_suggested,
+        "automatic": result.automatic,
     }
+
+
+def _outcome(message: dict, result: Decision) -> dict:
+    changes: dict = {"status": result.status, "updatedAt": now(), "moderationResult": _review(result)}
     if result.status == Status.APPROVED:
         changes["publishedAt"] = now()
     if result.status == Status.REJECTED:
@@ -89,12 +89,8 @@ def _outcome(message: dict, result: Decision) -> dict:
     return changes
 
 
-async def run_moderation(message: dict) -> dict:
-    """Moderates a stored message and records the outcome.
-
-    The message is private until the update at the end, so a crash or an outage at any point
-    leaves it unpublished.
-    """
+async def _judge(message: dict) -> Decision:
+    """What the checks say about this text, with its name, picture and what it answers."""
     gif = None
     if message.get("gifUrl"):
         gif = {**(message.get("gifAttribution") or {}), "stillUrl": message.get("gifStillUrl")}
@@ -107,11 +103,20 @@ async def run_moderation(message: dict) -> dict:
         reply_to = parent.get("content", "")[:2000]
         if (parent.get("moderationResult") or {}).get("supportSuggested"):
             findings.append(Finding("sensitive_thread", 0.6))
+    result = await moderate(message["content"], message["displayName"], gif, findings, photo, reply_to)
+    return settle(result, await get_unclear())
+
+
+async def run_moderation(message: dict) -> dict:
+    """Moderates a stored message and records the outcome.
+
+    The message is private until the update at the end, so a crash or an outage at any point
+    leaves it unpublished.
+    """
     try:
-        result = await moderate(message["content"], message["displayName"], gif, findings, photo, reply_to)
+        result = await _judge(message)
     except ModerationUnavailable:
         return await _postpone(message)
-    result = settle(result, await get_unclear())
 
     # Matching on the job means that if an administrator decided meanwhile, their decision stands.
     saved = await db.messages.find_one_and_update(
@@ -289,6 +294,70 @@ async def create_message(
     if result["status"] == Status.REJECTED:
         await store.delete(repeat_key)  # let people fix a rejected message and send it again
     return result
+
+
+async def edit_message(message_id: ObjectId, me: dict, text: str) -> bool:
+    """Changes the text of my own message or comment. Returns whether to show helplines.
+
+    The new text is checked before anyone sees it. Until it passes, and whenever it doesn't, the
+    message stays exactly as it was. The old text is not kept.
+    """
+    message = await db.messages.find_one({"_id": message_id, "profileId": me["_id"], "status": Status.APPROVED})
+    if not message:
+        raise not_found(GONE)
+    if message.get("game"):
+        raise bad_request("NOT_EDITABLE", "People may have guessed already, so this one can only be deleted.")
+    if len(text.encode("utf-8", "surrogatepass")) > TEXT_LIMIT:
+        raise AppError(413, "PAYLOAD_TOO_LARGE", "That's more than we can take in one go.")
+    content = clean_text(text)
+    if not content and not message.get("gifUrl") and not message.get("photo"):
+        raise bad_request("EMPTY_MESSAGE", "Write something, or delete it instead.")
+    if content == message["content"]:
+        return False
+
+    picture = message.get("gifProviderId")
+    if message.get("photo"):
+        picture = hashlib.sha256(bytes((await db.photos.find_one({"_id": message_id}))["data"])).hexdigest()
+    changed = {**message, "content": content, "contentFingerprint": content_fingerprint(content, picture)}
+    try:
+        result = await _judge(changed)
+    except ModerationUnavailable:
+        advice = "We can't check changes right now, so nothing was changed. Try again in a few minutes."
+        raise AppError(503, "UNAVAILABLE", advice) from None
+    if result.status != Status.APPROVED:
+        refused = result.status == Status.REJECTED and result.reason
+        reason = refused or "We can't accept that change, so nothing was changed. Try putting it another way."
+        raise AppError(422, "MESSAGE_REJECTED", reason, extra={"support": result.support_suggested})
+
+    current = now()
+    saved = await db.messages.update_one(
+        # If it was hidden, removed or changed elsewhere meanwhile, that stands.
+        {"_id": message_id, "status": Status.APPROVED, "content": message["content"]},
+        {
+            "$set": {
+                "content": content,
+                "contentFingerprint": changed["contentFingerprint"],
+                "moderationResult": _review(result),
+                "reviewedByAdmin": False,  # an administrator approved other words
+                "editedAt": current,
+                "updatedAt": current,
+            }
+        },
+    )
+    if not saved.matched_count:
+        raise AppError(409, "CHANGED_MEANWHILE", "This changed in the meantime. Reload the page and try again.")
+    await invalidate_feed()
+    return result.support_suggested
+
+
+async def delete_message(message_id: ObjectId, me: dict) -> None:
+    """Deletes my own message with its comments, or my own comment. A job clears what else belonged to them."""
+    deleted = await db.messages.delete_one({"_id": message_id, "profileId": me["_id"]})
+    if not deleted.deleted_count:
+        raise not_found(GONE)
+    await db.photos.delete_one({"_id": message_id})
+    await db.messages.delete_many({"parentId": message_id})
+    await invalidate_feed()
 
 
 async def delete_orphans() -> int:

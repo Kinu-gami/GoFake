@@ -67,8 +67,9 @@ async def test_a_name_belongs_to_one_message_only(visitor):
 
 async def test_never_exposes_or_stores_the_author(visitor):
     response = await post(visitor(), 201)
-    fields = "author commentCount content game photo question truncated displayName gif id myReaction publishedAt"
-    assert set(response.json()["data"]["message"]) == {*fields.split(), "reactionCounts"}
+    fields = "author commentCount content edited game photo question truncated displayName gif id"
+    counts = {"myReaction", "publishedAt", "reactionCounts"}
+    assert set(response.json()["data"]["message"]) == {*fields.split(), *counts}
     cookie = response.headers["set-cookie"]
     assert "HttpOnly" in cookie and "samesite=lax" in cookie.lower()
     token = re.search("relief_sid=([^;]+)", cookie)[1]

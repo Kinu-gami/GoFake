@@ -11,7 +11,7 @@ export default function Terms() {
       <p>Your password and your secret code are the only keys to your fake. Anyone who has one can use it, and if you lose both while signed out, we can't give it back. You may not pretend to be a real person, or use a fake to deceive someone for money, photos, private details or anything else that could harm them.</p>
       <h2>Your messages</h2>
       <p>What you write stays yours. By publishing it you allow us to store it, check it, and show it on GoFake, free of charge, for as long as it's up. You're responsible for what you publish, and for having the right to publish it.</p>
-      <p>Messages are public. We can't stop someone from copying one, and we may not be able to delete one you posted without a fake, because we don't know which are yours.</p>
+      <p>You can edit or delete what you posted as your fake. Messages are public. We can't stop someone from copying one, and we may not be able to delete one you posted without a fake, because we don't know which are yours.</p>
       <h2>Rules</h2>
       <p>Follow the <Link to="/guidelines">rules</Link>. Don't break the law, don't use scripts to post or react, and don't try to get around our limits or find out who someone really is.</p>
       <h2>Moderation</h2>

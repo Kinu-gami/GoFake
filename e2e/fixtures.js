@@ -16,7 +16,7 @@ export { expect };
 
 export const PASSWORD = 'three wet spoons';
 export const unique = (text) => `${text} ${Math.random().toString(36).slice(2, 8)}`;
-export const box = (page) => page.getByLabel('Your message');
+export const box = (page) => page.getByRole('textbox', { name: 'Your message' });
 export const card = (page, text) => page.getByRole('article').filter({ hasText: text });
 
 export async function publish(page, text) {

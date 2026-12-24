@@ -14,16 +14,27 @@ from ..errors import AppError, not_found
 from ..gifs import ATTRIBUTION, search_gifs
 from ..http import client_ip, ensure_session, limited, ok, read_session
 from ..questions import question_for
-from ..schemas import CreateMessage, CreateReport, CursorQuery, FeedQuery, GifQuery, Guess, Id, React, Visit
+from ..schemas import (
+    CreateMessage,
+    CreateReport,
+    CursorQuery,
+    EditMessage,
+    FeedQuery,
+    GifQuery,
+    Guess,
+    Id,
+    React,
+    Visit,
+)
 from ..services.ads import get_public_ads
 from ..services.captcha import verify_captcha
 from ..services.feed import get_authors, get_comments, get_feed, get_photo, get_public_message, reveal, to_public
 from ..services.games import guess
-from ..services.messages import create_message
+from ..services.messages import create_message, delete_message, edit_message
 from ..services.reactions import clear_reaction, set_reaction
 from ..services.reports import report_message
 from ..services.visits import count_visit
-from .people import Me, Viewer, require_active
+from .people import Me, Myself, Viewer, require_active
 
 router = APIRouter(prefix="/api")
 Session = Annotated[str | None, Depends(read_session)]
@@ -56,6 +67,7 @@ class _PostingLimits:
 
 
 _messages = _PostingLimits("post", session=8, address=20, daily=100, captcha_after=5)
+_edits = RateLimit("edit", 20, 600)  # each is checked like something new
 _comments = _PostingLimits("comment", session=20, address=50, daily=300, captcha_after=10)
 
 
@@ -167,6 +179,20 @@ async def message_photo(message_id: Id):
 @router.get("/messages/{message_id}", dependencies=[read])
 async def get_message(message_id: Id, session: Session, viewer: Viewer):
     return ok(await get_public_message(message_id, session, viewer), cache="private, no-cache")
+
+
+@router.patch("/messages/{message_id}")
+async def patch_message(message_id: Id, body: EditMessage, session: Session, me: Me):
+    """Only one's own, posted as a fake. We don't know who posted the others."""
+    await _edits.consume(str(me["_id"]))
+    support = await edit_message(message_id, me, body.content)
+    return ok({"message": await get_public_message(message_id, session, me), "support": support})
+
+
+@router.delete("/messages/{message_id}", dependencies=[react])
+async def remove_message(message_id: Id, me: Myself):
+    await delete_message(message_id, me)
+    return Response(status_code=204)
 
 
 @router.post("/messages/{message_id}/reactions", dependencies=[react])

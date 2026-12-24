@@ -15,6 +15,8 @@ Base path `/api`, JSON only. Success is `{ "data": …, "meta": … }`. Failure 
 | `GET /messages?cursor=&limit=&following=&question=` | Approved messages, newest first. `following=true` keeps only people you follow; `question=2026-12-19` only answers to that day's question. `limit` 1–50, default 20. `meta.nextCursor` is null at the end. | 240/min |
 | `GET /messages/:id` | One approved message | 240/min |
 | `POST /messages` | Publish | 8 per 10 min per browser; 20 per 10 min and 100 per day per address; CAPTCHA after 5 in 10 min |
+| `PATCH /messages/:id` | `{ content }`. Your own message or comment, posted as your fake; not two truths and a lie. Checked like a new one: 422 `MESSAGE_REJECTED` or 503 leaves it as it was. Returns `{ message, support }`, and `edited` is true from then on. | 20 per 10 min |
+| `DELETE /messages/:id` | Your own message with its comments, or your own comment. 204. | 60/min |
 | `POST /messages/:id/reactions` | `{ "type": "love" \| "support" \| "funny" \| "like" }`. Replaces this visitor's reaction. | 60/min |
 | `DELETE /messages/:id/reactions` | Remove it | 60/min |
 | `POST /messages/:id/report` | `{ "reason": "spam" \| "hate_speech" \| "harassment" \| "threats" \| "personal_information" \| "inappropriate_gif" \| "impersonation" \| "scam" \| "underage" \| "other" }`. Once per visitor, then 409 `ALREADY_REPORTED`. | 10 per 10 min |

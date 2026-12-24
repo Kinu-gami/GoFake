@@ -31,6 +31,7 @@ _FIELDS = [
     "profileId",
     "question",
     "game",
+    "editedAt",
 ]
 GONE = "This message is no longer available."
 
@@ -116,6 +117,7 @@ def to_public(message: dict, *, preview: bool = False, author: dict | None = Non
         "question": message.get("question"),
         "game": _to_game(message),
         "publishedAt": iso(message["publishedAt"]) if message.get("publishedAt") else None,
+        "edited": bool(message.get("editedAt")),
         "reactionCounts": {t: max(0, counts.get(t, 0)) for t in REACTION_TYPES},
     }
 

@@ -77,6 +77,14 @@ export function useLiveFeed(source, messages, canInsert) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataUpdatedAt]);
 
+  // What the feed opened with counts as seen too, so that it goes if it is deleted before the first
+  // round. After the effect above, which may be looking at an answer from an earlier visit.
+  const loaded = Boolean(messages);
+  useEffect(() => {
+    if (loaded) before.current = new Set([...before.current, ...messages.map((m) => m.id)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, source]);
+
   const known = new Set(messages?.map((m) => m.id));
   return { waiting: newest?.items.filter((m) => !known.has(m.id)).length ?? 0, showWaiting: () => merge(true) };
 }
@@ -151,4 +159,38 @@ export function useAddComment(messageId) {
     });
     editMessage(client, messageId, (m) => ({ commentCount: (m.commentCount ?? 0) + 1 }));
   };
+}
+
+// --- One's own messages and comments --------------------------------------------
+
+/** Changes or removes something everywhere it is on screen, and in answers that are waiting to be shown. */
+async function replaceEverywhere(client, edit) {
+  await client.cancelQueries({ queryKey: LIVE }); // an answer already on its way has the old text
+  for (const queryKey of [FEEDS, ['comments']]) client.setQueriesData({ queryKey }, (data) => editPages(data, edit));
+  client.setQueriesData({ queryKey: LIVE }, (data) => data && { ...data, items: edit(data.items) });
+}
+
+export function useEditMessage({ id }) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (content) => api.editMessage(id, content),
+    onSuccess: async ({ message }) => {
+      const { content, truncated, edited } = message;
+      client.removeQueries({ queryKey: ['message', id] }); // the rest of a long one
+      await replaceEverywhere(client, (items) => items.map((m) => (m.id === id ? { ...m, content, truncated, edited } : m)));
+    },
+  });
+}
+
+/** `parentId` is the message a comment belongs to. */
+export function useDeleteMessage({ id }, parentId) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.deleteMessage(id),
+    onSuccess: async () => {
+      await replaceEverywhere(client, (items) => items.filter((m) => m.id !== id));
+      if (parentId) editMessage(client, parentId, (m) => ({ commentCount: Math.max(0, (m.commentCount ?? 0) - 1) }));
+      else client.invalidateQueries({ queryKey: ['question'] });
+    },
+  });
 }

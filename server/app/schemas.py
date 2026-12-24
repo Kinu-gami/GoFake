@@ -159,6 +159,10 @@ class CreateMessage(Body):
         return self
 
 
+class EditMessage(Body):
+    content: str
+
+
 class Guess(Body):
     claim: int = Field(ge=0, le=2)
 

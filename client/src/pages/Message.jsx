@@ -10,7 +10,7 @@ export default function Message() {
   const feed = useFeed(`#${id}`); // a feed of one, so that reactions, guesses and comments work as everywhere
   useTitle('Message');
   if (feed.isPending) return <p role="status" className="py-16 text-center text-muted">Loading…</p>;
-  if (feed.error?.status === 404 || feed.error?.status === 400) return <NotFound title="That message is gone">It may have been removed.</NotFound>;
+  if (feed.error?.status === 404 || feed.error?.status === 400 || feed.data?.length === 0) return <NotFound title="That message is gone">It may have been removed.</NotFound>;
   if (feed.isError && !feed.data)
     return (
       <div role="alert" className="card p-8 text-center">

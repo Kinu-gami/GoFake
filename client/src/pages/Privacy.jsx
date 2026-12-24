@@ -40,6 +40,7 @@ export default function Privacy() {
       <h2>How long we keep things</h2>
       <ul>
         <li>Your fake, messages and chats stay until you delete them or we remove them.</li>
+        <li>You can edit or delete what you posted as your fake. We don't keep the old words, and an edited message says so. Deleting a message deletes its comments too.</li>
         <li>Deleting your fake, under "Change my fake", deletes its profile and photo, follows, guesses, votes, chats, messages and comments. Photos in your messages, and other people's comments on your messages, follow within hours.</li>
         <li>Deleting a chat removes it for you. It's deleted from our server once both of you have done so.</li>
         <li>Rejected and removed messages are deleted after 30 days. If one was refused because of contact details, those are removed straight away.</li>
