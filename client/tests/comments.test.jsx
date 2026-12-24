@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Composer } from '../src/components/Composer.jsx';
 import { Feed } from '../src/components/Feed.jsx';
 import { mergeNewest } from '../src/hooks/useFeed.js';
-import { gif, message, show, stubApi } from './helpers.jsx';
+import { fail, gif, message, show, stubApi } from './helpers.jsx';
 
 const id = (n) => String(n).padStart(24, '0');
 const PICTURE = 'data:image/jpeg;base64,cGhvdG8=';
@@ -110,4 +110,25 @@ it('asks for new messages while the page is open', async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('likes a comment and takes it back, and undoes a like that did not arrive', async () => {
+  const counts = (like) => ({ love: 0, support: 0, funny: 0, like });
+  const { react } = stubApi({
+    feed: async () => ({ items: [message({ content: 'Hello', commentCount: 1 })], nextCursor: null }),
+    comments: async () => ({ items: [message({ id: id(1), content: 'I hear you.', reactionCounts: counts(1) })], nextCursor: null }),
+    react: async (_id, type) => ({ myReaction: type, reactionCounts: counts(type ? 2 : 1) }),
+  });
+  const { user } = show(<Feed source="all" empty={{ title: "It's quiet here.", text: '' }} />);
+  await user.click(await screen.findByRole('button', { name: 'Comments, 1' }));
+  await user.click(await screen.findByRole('button', { name: 'Like this comment, 1' }));
+  const liked = await screen.findByRole('button', { name: 'Like this comment, 2', pressed: true });
+  expect(react).toHaveBeenLastCalledWith(id(1), 'like');
+  await user.click(liked);
+  await screen.findByRole('button', { name: 'Like this comment, 1', pressed: false });
+  expect(react).toHaveBeenLastCalledWith(id(1), null);
+  react.mockRejectedValueOnce(fail('NETWORK', 'No internet.'));
+  await user.click(screen.getByRole('button', { name: 'Like this comment, 1' }));
+  expect(await screen.findByText('No internet.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Like this comment, 1', pressed: false })).toBeInTheDocument();
 });

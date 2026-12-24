@@ -5,6 +5,7 @@ import { api } from '../services/api.js';
 // A feed is "all", "following", or one of the others that api.feed() knows.
 const FEEDS = ['feed'];
 const LIVE = ['live-feed'];
+const COMMENTS = ['comments'];
 const EVERY = 10_000; // the server keeps the first page ready, so asking often is cheap
 
 // Something published by this visitor can appear both where it was added and in a refetched page.
@@ -25,9 +26,17 @@ export const useFeed = (source) =>
 
 const editPages = (data, edit) => data && { ...data, pages: data.pages.map((p, i) => ({ ...p, items: edit(p.items, i) })) };
 
-/** The same message can be in several feeds, so it changes in all of them. */
-const editMessage = (client, id, change) =>
-  client.setQueriesData({ queryKey: FEEDS }, (data) => editPages(data, (items) => items.map((m) => (m.id === id ? { ...m, ...change(m) } : m))));
+/** The same message can be in several feeds, so it changes in all of them. Comments are messages too. */
+const editMessage = (client, id, change) => {
+  for (const queryKey of [FEEDS, COMMENTS]) client.setQueriesData({ queryKey }, (data) => editPages(data, (items) => items.map((m) => (m.id === id ? { ...m, ...change(m) } : m))));
+};
+
+/** An answer already on its way would undo a change made now. Comments still loading for the first time go on. */
+const dropLateAnswers = (client) =>
+  Promise.all([
+    client.cancelQueries({ queryKey: LIVE }),
+    client.cancelQueries({ queryKey: COMMENTS, predicate: (query) => query.state.data !== undefined && !query.state.fetchMeta?.fetchMore }),
+  ]);
 
 /**
  * Brings the loaded feed up to date with the newest page from the server: current counts, new
@@ -117,7 +126,7 @@ export function useReact(message) {
     mutationKey: ['react'],
     mutationFn: (type) => api.react(message.id, type),
     onMutate: (type) => {
-      client.cancelQueries({ queryKey: LIVE }); // an answer already on its way would undo this click
+      dropLateAnswers(client);
       editMessage(client, message.id, (m) => ({ myReaction: type, reactionCounts: applyReaction(m.reactionCounts, m.myReaction, type) }));
       return { myReaction: message.myReaction, reactionCounts: message.reactionCounts };
     },
@@ -137,7 +146,7 @@ export function useGuess(message) {
   });
 }
 
-const commentsKey = (messageId) => ['comments', messageId];
+const commentsKey = (messageId) => [...COMMENTS, messageId];
 
 export const useComments = (messageId) =>
   useInfiniteQuery({
@@ -165,8 +174,8 @@ export function useAddComment(messageId) {
 
 /** Changes or removes something everywhere it is on screen, and in answers that are waiting to be shown. */
 async function replaceEverywhere(client, edit) {
-  await client.cancelQueries({ queryKey: LIVE }); // an answer already on its way has the old text
-  for (const queryKey of [FEEDS, ['comments']]) client.setQueriesData({ queryKey }, (data) => editPages(data, edit));
+  await dropLateAnswers(client);
+  for (const queryKey of [FEEDS, COMMENTS]) client.setQueriesData({ queryKey }, (data) => editPages(data, edit));
   client.setQueriesData({ queryKey: LIVE }, (data) => data && { ...data, items: edit(data.items) });
 }
 

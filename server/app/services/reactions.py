@@ -13,7 +13,7 @@ from .notices import notify
 
 
 async def _require_published(message_id: ObjectId) -> dict:
-    message = await db.messages.find_one({"_id": message_id, "status": Status.APPROVED}, ["profileId"])
+    message = await db.messages.find_one({"_id": message_id, "status": Status.APPROVED}, ["profileId", "parentId"])
     if not message:
         raise not_found(GONE)
     return message
@@ -57,7 +57,10 @@ async def set_reaction(message_id: ObjectId, session_hash: str, kind: str, viewe
         changes = {kind: 1}
         author = message.get("profileId")
         if author and (not viewer or viewer["_id"] != author):
-            await notify(author, "reaction", message_id, again=True, messageId=message_id)
+            about = {"messageId": message_id}
+            if message.get("parentId"):
+                about = {"messageId": message["parentId"], "commentId": message_id}
+            await notify(author, "reaction", message_id, again=True, **about)
     elif previous["reactionType"] != kind:
         changes = {kind: 1, previous["reactionType"]: -1}
     return {"myReaction": kind, "reactionCounts": await _apply(message_id, changes)}

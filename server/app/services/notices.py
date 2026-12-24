@@ -63,7 +63,7 @@ async def list_notices(me: dict) -> list[dict]:
         said = messages[about[-1]] if about else None
         count = None
         if row["kind"] == "reaction":
-            count = sum(max(0, n) for n in message["reactionCounts"].values())
+            count = sum(max(0, n) for n in said["reactionCounts"].values())
         elif row["kind"] == "guess":
             count = sum(message["game"]["counts"])
         if count == 0:  # every reaction was taken back
@@ -75,6 +75,7 @@ async def list_notices(me: dict) -> list[dict]:
                 "from": people.get(row.get("fromId")),
                 "name": said["displayName"] if row["kind"] == "comment" else None,
                 "messageId": str(message["_id"]) if message else None,
+                "onComment": row["kind"] == "reaction" and bool(row.get("commentId")),
                 "text": " ".join(said["content"].split())[:140] if said else "",
                 "count": count,
                 "chatId": str(row["chatId"]) if row.get("chatId") else None,

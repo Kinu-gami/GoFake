@@ -3,7 +3,8 @@ import { card, expect, publish, signIn, test, unique } from './fixtures.js';
 // A 2×2 PNG.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==', 'base64');
 
-test('comments appear for someone else without a refresh, and can be reported', async ({ page, browser }) => {
+test('comments appear for someone else without a refresh, and can be liked and reported', async ({ page, browser }) => {
+  test.slow(); // waits for the live feed more than once
   const other = await (await browser.newContext()).newPage();
   await other.goto('/');
   await expect(other.getByRole('heading', { name: 'What the fakes are saying' })).toBeVisible();
@@ -19,6 +20,12 @@ test('comments appear for someone else without a refresh, and can be reported', 
 
   await expect(card(page, text).getByRole('button', { name: 'Comments, 1' })).toBeVisible({ timeout: 20_000 });
   await card(page, text).getByRole('button', { name: 'Comments, 1' }).click();
+  await card(page, text).getByRole('button', { name: 'Like this comment, 0' }).click();
+  await expect(card(page, text).getByRole('button', { name: 'Like this comment, 1', pressed: true })).toBeVisible();
+  await expect(card(other, text).getByRole('button', { name: 'Like this comment, 1', pressed: false })).toBeVisible({ timeout: 20_000 });
+  await page.reload(); // it is remembered
+  await card(page, text).getByRole('button', { name: 'Comments, 1' }).click();
+  await expect(card(page, text).getByRole('button', { name: 'Like this comment, 1', pressed: true })).toBeVisible();
   await card(page, text).getByRole('button', { name: 'Report this comment' }).click();
   await page.getByLabel('Spam').check();
   await page.getByRole('button', { name: 'Report message' }).click();

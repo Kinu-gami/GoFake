@@ -17,7 +17,7 @@ Base path `/api`, JSON only. Success is `{ "data": …, "meta": … }`. Failure 
 | `POST /messages` | Publish | 8 per 10 min per browser; 20 per 10 min and 100 per day per address; CAPTCHA after 5 in 10 min |
 | `PATCH /messages/:id` | `{ content }`. Your own message or comment, posted as your fake; not two truths and a lie. Checked like a new one: 422 `MESSAGE_REJECTED` or 503 leaves it as it was. Returns `{ message, support }`, and `edited` is true from then on. | 20 per 10 min |
 | `DELETE /messages/:id` | Your own message with its comments, or your own comment. 204. | 60/min |
-| `POST /messages/:id/reactions` | `{ "type": "love" \| "support" \| "funny" \| "like" }`. Replaces this visitor's reaction. | 60/min |
+| `POST /messages/:id/reactions` | `{ "type": "love" \| "support" \| "funny" \| "like" }`. Replaces this visitor's reaction. Works on comments too; the website only offers `like` there. | 60/min |
 | `DELETE /messages/:id/reactions` | Remove it | 60/min |
 | `POST /messages/:id/report` | `{ "reason": "spam" \| "hate_speech" \| "harassment" \| "threats" \| "personal_information" \| "inappropriate_gif" \| "impersonation" \| "scam" \| "underage" \| "other" }`. Once per visitor, then 409 `ALREADY_REPORTED`. | 10 per 10 min |
 | `GET /messages/:id/comments?cursor=` | Approved comments, oldest first, 20 at a time. `meta.nextCursor` is null at the end. | 240/min |
@@ -95,7 +95,7 @@ Signed in by the `gofake` cookie. What needs a fake answers 401 `NEED_A_FAKE` wi
 | `POST /me/code` | A new secret code. The old one and other devices stop working. | |
 | `POST /me/sign-in`, `POST /me/sign-out` | `{ username, password }` or `{ code }` to come back | 10 tries per 15 min, and 20 per name for passwords |
 | `GET /me/blocked` | People you blocked | |
-| `GET /me/notices`, `POST /me/notices/seen` | The newest 60: `{ id, kind, from, name, messageId, text, count, at, isNew }`. `kind` is `follow`, `comment`, `reaction`, `guess`, `crown`, `surprise` or `invite`; the last two have a `chatId`. | 180/min |
+| `GET /me/notices`, `POST /me/notices/seen` | The newest 60: `{ id, kind, from, name, messageId, onComment, text, count, at, isNew }`. `onComment` marks reactions to your comment; `messageId` is then the message it is under. `kind` is `follow`, `comment`, `reaction`, `guess`, `crown`, `surprise` or `invite`; the last two have a `chatId`. | 180/min |
 | `GET /faces/:id` | A profile photo, 400 × 400 WebP | 240/min |
 | `GET /crown` | `{ winner, leaders, myVote, endsAt }`: last week's winner and this week's first three | 240/min |
 | `POST` or `DELETE /people/:username/vote` | Your one vote this week. A new one replaces the last. Returns the same as `GET /crown`. | 60/min |

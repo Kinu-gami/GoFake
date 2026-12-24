@@ -1,3 +1,4 @@
+import { ThumbsUp } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { useState } from 'react';
 import { REACTIONS } from '../constants.js';
@@ -51,5 +52,25 @@ export function Reactions({ message }) {
         );
       })}
     </div>
+  );
+}
+
+/** Comments are small, so they have one reaction instead of four. */
+export function LikeButton({ comment }) {
+  const react = useReact(comment);
+  const toast = useToast();
+  const [burst, setBurst] = useState(null);
+  const liked = comment.myReaction === 'like';
+  const count = comment.reactionCounts.like;
+  function toggle() {
+    if (!liked && !prefersStill()) setBurst(Date.now());
+    react.mutate(liked ? null : 'like', { onError: (err) => toast.error(err.message) });
+  }
+  return (
+    <button type="button" onClick={toggle} aria-pressed={liked} aria-label={`Like this comment, ${count}`} title="Like" className={`relative -mb-1.5 -ml-2 flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-2 text-xs tabular-nums transition hover:bg-sunken active:scale-90 ${liked ? 'font-semibold text-accent' : 'text-muted hover:text-ink'}`}>
+      <ThumbsUp className={`size-3.5 ${liked ? 'fill-current/25' : ''}`} aria-hidden />
+      {count > 0 && <span>{compact.format(count)}</span>}
+      {burst && <Sparks key={burst} emoji="👍" onDone={() => setBurst(null)} />}
+    </button>
   );
 }

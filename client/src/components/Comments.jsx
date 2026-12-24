@@ -7,6 +7,7 @@ import { GifImage } from './GifImage.jsx';
 import { MessageText } from './MessageText.jsx';
 import { OwnActions, useIsMine } from './OwnActions.jsx';
 import { PhotoImage } from './PhotoImage.jsx';
+import { LikeButton } from './Reactions.jsx';
 import { ReportDialog } from './ReportDialog.jsx';
 import { TimeAgo } from './TimeAgo.jsx';
 
@@ -28,6 +29,7 @@ function Comment({ comment, messageId }) {
       {comment.content && <MessageText message={comment} size="leading-relaxed" />}
       {comment.gif && <div className="mt-2"><GifImage gif={comment.gif} /></div>}
       {comment.photo && <div className="mt-2"><PhotoImage message={comment} className="max-h-80" /></div>}
+      <div className="mt-1 flex"><LikeButton comment={comment} /></div>
       {reporting && <ReportDialog messageId={comment.id} onClose={() => setReporting(false)} />}
     </li>
   );

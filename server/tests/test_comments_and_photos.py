@@ -12,6 +12,7 @@ from app.moderation.providers import OpenAIProvider
 from app.services.messages import delete_orphans
 
 from .conftest import sign_in, stored_message, stub_server, submission
+from .test_profiles import join
 from .test_provider import ai, answer  # noqa: F401
 
 LONG_AGO = datetime(2000, 1, 1, tzinfo=UTC)
@@ -176,3 +177,21 @@ async def test_cleaning_up_after_expired_messages(visitor):
     await db.messages.delete_one({"_id": gone})
     assert await delete_orphans() == 2
     assert await db.messages.count_documents({}) == 2 and await db.photos.count_documents({}) == 1
+
+
+async def test_liking_a_comment_and_telling_its_writer(visitor):
+    writer, fan = await join(visitor), visitor()
+    parent = str((await stored_message(content="Say something"))["_id"])
+    made = (await comment(writer, parent, content="Something"))["data"]["message"]["id"]
+    for client in (fan, visitor(), writer):  # one's own like is no news
+        assert (await client.post(f"/api/messages/{made}/reactions", json={"type": "like"})).status_code == 200
+    mine, theirs = [(await comments(c, parent))["data"][0] for c in (fan, visitor())]
+    assert (mine["myReaction"], mine["reactionCounts"]["like"]) == ("like", 3)
+    assert (theirs["myReaction"], theirs["reactionCounts"]["like"]) == (None, 3)
+
+    [notice] = (await writer.get("/api/me/notices")).json()["data"]
+    assert (notice["kind"], notice["onComment"], notice["count"]) == ("reaction", True, 3)
+    assert (notice["messageId"], notice["text"]) == (parent, "Something")  # leads to where the comment is
+
+    await fan.delete(f"/api/messages/{made}/reactions")
+    assert (await comments(fan, parent))["data"][0]["reactionCounts"]["like"] == 2

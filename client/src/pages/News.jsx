@@ -11,7 +11,7 @@ const times = (count, one, many) => (count === 1 ? one : `${count} ${many}`);
 const KINDS = {
   follow: { says: ({ from }) => <><Who>{from.username}</Who> follows you.</>, to: ({ from }) => `/u/${from.username}` },
   comment: { says: ({ from, name }) => <><Who>{from?.username ?? name}</Who> commented on your message.</> },
-  reaction: { icon: Heart, says: ({ count }) => times(count, 'Someone reacted to your message.', 'reactions to your message.') },
+  reaction: { icon: Heart, says: ({ count, onComment }) => (onComment ? times(count, 'Someone liked your comment.', 'likes on your comment.') : times(count, 'Someone reacted to your message.', 'reactions to your message.')) },
   guess: { icon: Eye, says: ({ count }) => times(count, 'Someone guessed which one is your lie.', 'people guessed which one is your lie.') },
   surprise: { says: ({ from }) => <><Who>{from.username}</Who> pressed Surprise me while you were in line. You two are in a chat now.</>, to: ({ chatId }) => `/chats/${chatId}` },
   invite: { says: ({ from }) => <><Who>{from.username}</Who> came from your invite. Say hi!</>, to: ({ chatId }) => `/chats/${chatId}` },

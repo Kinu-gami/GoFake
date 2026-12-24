@@ -159,8 +159,8 @@ async def post_message(request: Request, body: CreateMessage, viewer: Viewer):
 
 
 @router.get("/messages/{message_id}/comments", dependencies=[read])
-async def list_comments(message_id: Id, query: Annotated[CursorQuery, Query()], viewer: Viewer):
-    items, cursor = await get_comments(message_id, query.cursor, viewer)
+async def list_comments(message_id: Id, query: Annotated[CursorQuery, Query()], session: Session, viewer: Viewer):
+    items, cursor = await get_comments(message_id, query.cursor, session, viewer)
     return ok(items, meta={"nextCursor": cursor}, cache="private, no-cache")
 
 

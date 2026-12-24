@@ -252,7 +252,11 @@ async def get_photo(message_id: ObjectId) -> bytes:
 
 
 async def get_comments(
-    message_id: ObjectId, cursor: str | None, viewer: dict | None = None, limit: int = 20
+    message_id: ObjectId,
+    cursor: str | None,
+    session_hash: str | None = None,
+    viewer: dict | None = None,
+    limit: int = 20,
 ) -> tuple[list[dict], str | None]:
     """Oldest first, so a conversation reads downwards."""
     await find_public(message_id)
@@ -268,7 +272,7 @@ async def get_comments(
     following = _encode_cursor(items[-1]) if len(rows) > limit else None
     authors = await get_authors(items)
     shown = [to_public(m, preview=True, author=authors.get(m.get("profileId"))) for m in items]
-    return await _without_blocked(shown, viewer), following
+    return await _with_own_reactions(await _without_blocked(shown, viewer), session_hash), following
 
 
 async def invalidate_feed() -> None:
