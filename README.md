@@ -1,7 +1,7 @@
 # GoFake
 
 Made by **Krinal Gami**, an indie maker who builds small products and shares the journey.
-Follow along on X: [@krinalgami](https://x.com/krinalgami) · GitHub: [Kinu-gami](https://github.com/Kinu-gami)
+Follow along on X: [@GamiKrinal](https://x.com/GamiKrinal) · GitHub: [Kinu-gami](https://github.com/Kinu-gami)
 
 *Real is boring. Go fake.* A playful website where everyone openly pretends to be somebody else. Anyone can read; people who make a fake can follow and chat.
 
